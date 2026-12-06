@@ -2,7 +2,7 @@
 
 A Godot 4.7 template game that plays games authored with [exploration-game-backend](../exploration-game-backend): clone it, drop in an export, replace the placeholder art. It embeds a port of the backend's challenge engine and plays offline.
 
-**Status:** skeleton. The export loader works; the engine port and the screens come next. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layout and the rules the code follows.
+**Status:** the challenge loop is ported and plays every recorded playthrough exactly as the backend does (`tools/test.sh`). Interactables, world events, saving and the screens come next. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layout and the rules the code follows.
 
 ## Opening it
 
