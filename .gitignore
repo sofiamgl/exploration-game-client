@@ -1,0 +1,6 @@
+# Godot's cache and import data, rebuilt on open/import.
+.godot/
+# Builds.
+/build/
+# The pinned Godot that tools/get_godot.sh downloads.
+/tools/.bin/

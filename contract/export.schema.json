@@ -1,0 +1,318 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://exploration-game/contract/export.schema.json",
+  "title": "Game export",
+  "description": "One game, as a game client loads it to play offline. Produced by `app:game:export` (App\\Export\\GameExporter); explained in CLIENT_EXPORT_SKETCH.md 2. Every field is always written (defaults included). Lists are in the order the engine iterates them, ties by id; lists of ids are sets, sorted by id. Texts are raw: BBCode and {variables} untouched. Ids are the database's: stable within one export, meaningless across databases. Holds the challenge loop for now: interactables, places and world events join in a later formatVersion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formatVersion", "rulesVersion", "exportedAt", "game", "stats", "tags", "actionTypes", "specialPowers", "characters", "parties", "challenges"],
+  "properties": {
+    "formatVersion": { "const": 1, "description": "The shape of this JSON. Changes on any structural change." },
+    "rulesVersion": { "type": "integer", "minimum": 1, "description": "The behaviour of the engine this was exported under. Changes when a rule changes on purpose." },
+    "exportedAt": { "type": "string", "format": "date-time" },
+    "game": { "$ref": "#/definitions/game" },
+    "stats": { "type": "array", "items": { "$ref": "#/definitions/stat" } },
+    "tags": { "type": "array", "items": { "$ref": "#/definitions/tag" } },
+    "actionTypes": { "type": "array", "items": { "$ref": "#/definitions/actionType" } },
+    "specialPowers": { "type": "array", "items": { "$ref": "#/definitions/specialPower" } },
+    "characters": { "type": "array", "items": { "$ref": "#/definitions/character" } },
+    "parties": { "type": "array", "items": { "$ref": "#/definitions/party" } },
+    "challenges": { "type": "array", "items": { "$ref": "#/definitions/challenge" } }
+  },
+  "definitions": {
+    "id": { "type": "integer", "minimum": 1 },
+    "ref": { "description": "The id of an entity in this export, or null for none.", "oneOf": [{ "$ref": "#/definitions/id" }, { "type": "null" }] },
+    "ids": { "type": "array", "items": { "$ref": "#/definitions/id" }, "uniqueItems": true, "description": "A set of ids, sorted ascending." },
+    "slug": { "description": "Unique per kind within the game; how text variables and the client's scenes point at it. Null only where the export allows (challenge and story tags).", "oneOf": [{ "type": "string", "pattern": "^[a-z0-9_]+$", "maxLength": 64 }, { "type": "null" }] },
+    "optionalInt": { "oneOf": [{ "type": "integer" }, { "type": "null" }] },
+    "noneOrPositive": { "description": "Null means none (the engine reads an empty value, 0 included, as none).", "oneOf": [{ "type": "integer", "not": { "const": 0 } }, { "type": "null" }] },
+    "keyValueRows": {
+      "type": "array",
+      "description": "Authored key/value rows, in authored order.",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["key", "value"],
+        "properties": { "key": { "type": "string" }, "value": { "type": "string" } }
+      }
+    },
+
+    "game": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "slug", "premise", "baseStatEffect", "startingParty", "openingChallenge", "openingChallengeForced", "developerShortcuts", "messageKeys"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "premise": { "type": ["string", "null"] },
+        "baseStatEffect": { "type": "integer", "description": "What every non-party stat is seeded with when a challenge starts, on top of what the party brings." },
+        "startingParty": { "$ref": "#/definitions/ref" },
+        "openingChallenge": { "$ref": "#/definitions/ref" },
+        "openingChallengeForced": { "type": "boolean" },
+        "developerShortcuts": { "type": "boolean", "description": "For debug builds only; clients ignore it otherwise." },
+        "messageKeys": { "$ref": "#/definitions/keyValueRows", "description": "The keys every shown message carries in its meta, with their defaults, in declared order." }
+      }
+    },
+
+    "stat": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "slug", "type", "resettable", "initialValue", "minimum", "maximumMode", "maximumValue", "textRanges"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string" },
+        "slug": { "$ref": "#/definitions/slug" },
+        "type": { "enum": [0, 1, 2, 3, 4], "description": "0 character stat, 1 party, 2 equipment slot, 3 world, 4 interactable." },
+        "resettable": { "type": "boolean" },
+        "initialValue": { "type": "integer" },
+        "minimum": { "$ref": "#/definitions/optionalInt", "description": "The floor; null for none." },
+        "maximumMode": { "enum": ["none", "base", "fixed"], "description": "Already resolved from the type's default." },
+        "maximumValue": { "$ref": "#/definitions/optionalInt", "description": "The cap when maximumMode is fixed." },
+        "textRanges": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["key", "min", "max", "text"],
+            "properties": { "key": { "type": "string" }, "min": { "$ref": "#/definitions/optionalInt" }, "max": { "$ref": "#/definitions/optionalInt" }, "text": { "type": "string" } }
+          }
+        }
+      }
+    },
+
+    "tag": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "displayName", "slug", "type", "scopeChallenge"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string" },
+        "displayName": { "type": "string", "description": "What the player is shown: the name when none was given." },
+        "slug": { "$ref": "#/definitions/slug" },
+        "type": { "enum": [1, 2, 3, 4], "description": "1 challenge, 2 resource, 3 location, 4 story." },
+        "scopeChallenge": { "$ref": "#/definitions/ref", "description": "The challenge a scoped tag belongs to." }
+      }
+    },
+
+    "actionType": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name"],
+      "properties": { "id": { "$ref": "#/definitions/id" }, "name": { "type": "string" } }
+    },
+
+    "statEffect": {
+      "type": "object", "additionalProperties": false, "required": ["stat", "effect", "override", "restoreToBase"],
+      "properties": {
+        "stat": { "$ref": "#/definitions/id" },
+        "effect": { "type": "integer" },
+        "override": { "type": "boolean", "description": "Write the value in rather than add it." },
+        "restoreToBase": { "type": "boolean", "description": "Heal the stat to its base, ignoring effect; outranks override." }
+      }
+    },
+    "statEffects": { "type": "array", "items": { "$ref": "#/definitions/statEffect" }, "description": "Applied in this order." },
+
+    "prerequisite": {
+      "type": "object", "additionalProperties": false,
+      "required": ["requiredTags", "requireAll", "excludedTags", "excludeIfAll", "matchStats", "matchAll", "statsLower", "lowerAll"],
+      "properties": {
+        "requiredTags": { "$ref": "#/definitions/ids" },
+        "requireAll": { "type": "boolean" },
+        "excludedTags": { "$ref": "#/definitions/ids" },
+        "excludeIfAll": { "type": "boolean" },
+        "matchStats": { "$ref": "#/definitions/statEffects", "description": "Thresholds the stat must reach (effect is the threshold)." },
+        "matchAll": { "type": "boolean" },
+        "statsLower": { "$ref": "#/definitions/statEffects", "description": "Thresholds the stat must stay below." },
+        "lowerAll": { "type": "boolean" }
+      }
+    },
+    "gate": { "description": "A single condition slot; null when there is none.", "oneOf": [{ "$ref": "#/definitions/prerequisite" }, { "type": "null" }] },
+    "anyOfPrerequisites": { "type": "array", "items": { "$ref": "#/definitions/prerequisite" }, "description": "Met when any one entry is fully met; an empty list is always met. Empty entries are kept: one always holds." },
+
+    "message": {
+      "description": "Something said, with its variants; null when nothing is.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object", "additionalProperties": false, "required": ["id", "text", "meta", "variants"],
+          "properties": {
+            "id": { "$ref": "#/definitions/id" },
+            "text": { "type": "string" },
+            "meta": { "$ref": "#/definitions/keyValueRows" },
+            "variants": { "type": "array", "items": { "$ref": "#/definitions/variant" }, "description": "In order of position, ties by id." }
+          }
+        }
+      ]
+    },
+    "variant": {
+      "type": "object", "additionalProperties": false, "required": ["id", "mode", "position", "text", "meta", "conditions"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "mode": { "enum": ["only", "replace", "add"] },
+        "position": { "type": "integer" },
+        "text": { "type": "string" },
+        "meta": { "$ref": "#/definitions/keyValueRows" },
+        "conditions": { "$ref": "#/definitions/anyOfPrerequisites" }
+      }
+    },
+
+    "specialPower": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "description", "equippable", "equipmentSlot", "resourceTags", "passiveEffects", "effects", "textOverrides"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string" },
+        "description": { "type": ["string", "null"] },
+        "equippable": { "type": "boolean" },
+        "equipmentSlot": { "$ref": "#/definitions/ref", "description": "A stat of type 2." },
+        "resourceTags": { "$ref": "#/definitions/ids" },
+        "passiveEffects": { "$ref": "#/definitions/statEffects" },
+        "effects": { "type": "array", "items": { "$ref": "#/definitions/powerEffect" } },
+        "textOverrides": {
+          "type": "array",
+          "description": "Text keys this power overrides for its holder; highest priority wins, a tie among several is one random pick in this order.",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["key", "value", "priority"],
+            "properties": { "key": { "type": "string" }, "value": { "type": "string" }, "priority": { "type": "integer" } }
+          }
+        }
+      }
+    },
+    "powerEffect": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "actionType", "progressModifier", "statEffects", "prerequisite", "message"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string" },
+        "actionType": { "$ref": "#/definitions/ref" },
+        "progressModifier": { "type": "integer" },
+        "statEffects": { "$ref": "#/definitions/statEffects" },
+        "prerequisite": { "$ref": "#/definitions/gate" },
+        "message": { "$ref": "#/definitions/message" }
+      }
+    },
+
+    "character": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "slug", "textKeys", "stats", "specialPowers", "equippedPowers", "resourceTags"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string" },
+        "slug": { "$ref": "#/definitions/slug" },
+        "textKeys": { "$ref": "#/definitions/keyValueRows" },
+        "stats": { "$ref": "#/definitions/statEffects", "description": "Base stats: each the stat's per-character maximum." },
+        "specialPowers": { "$ref": "#/definitions/ids", "description": "Every power held, innate and equippable." },
+        "equippedPowers": { "$ref": "#/definitions/ids", "description": "The equippable ones worn." },
+        "resourceTags": { "$ref": "#/definitions/ids" }
+      }
+    },
+
+    "party": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "slug", "members", "resourceTags", "partyStats", "startingLocation", "maxMembers"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string" },
+        "slug": { "$ref": "#/definitions/slug" },
+        "members": { "$ref": "#/definitions/ids", "description": "Characters; party order is this order." },
+        "resourceTags": { "$ref": "#/definitions/ids" },
+        "partyStats": { "$ref": "#/definitions/statEffects" },
+        "startingLocation": { "$ref": "#/definitions/ref", "description": "A location tag." },
+        "maxMembers": { "$ref": "#/definitions/optionalInt", "description": "Null for no limit." }
+      }
+    },
+
+    "challenge": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "slug", "baseDifficulty", "situation", "relevantStats", "challengeTags", "prerequisite", "actions", "obstacles", "defeatConditions", "victoryLoot", "defeatLoot"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string" },
+        "slug": { "$ref": "#/definitions/slug" },
+        "baseDifficulty": { "type": "integer", "description": "The progress that completes the challenge." },
+        "situation": { "$ref": "#/definitions/message" },
+        "relevantStats": { "$ref": "#/definitions/ids" },
+        "challengeTags": { "$ref": "#/definitions/ids" },
+        "prerequisite": { "$ref": "#/definitions/gate" },
+        "actions": { "type": "array", "items": { "$ref": "#/definitions/action" }, "description": "In display order: displayPriority, then id." },
+        "obstacles": { "type": "array", "items": { "$ref": "#/definitions/obstacle" }, "description": "By id: the order they are checked (and their chances rolled) in." },
+        "defeatConditions": { "oneOf": [{ "$ref": "#/definitions/defeatConditions" }, { "type": "null" }] },
+        "victoryLoot": { "oneOf": [{ "$ref": "#/definitions/loot" }, { "type": "null" }] },
+        "defeatLoot": { "oneOf": [{ "$ref": "#/definitions/loot" }, { "type": "null" }] }
+      }
+    },
+    "action": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "actionTypes", "progress", "active", "startCoolingDown", "cooldown", "maxUses", "displayPriority", "resetStats", "statEffects", "tagEffects", "grantedTags", "removedTags", "lockActions", "unlockActions", "activatedObstacles", "deactivatedObstacles", "prerequisites", "message"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string", "description": "A label: takes variables." },
+        "actionTypes": { "$ref": "#/definitions/ids" },
+        "progress": { "type": "integer" },
+        "active": { "type": "boolean", "description": "Available from the start." },
+        "startCoolingDown": { "type": "boolean" },
+        "cooldown": { "$ref": "#/definitions/noneOrPositive" },
+        "maxUses": { "$ref": "#/definitions/noneOrPositive" },
+        "displayPriority": { "type": "integer" },
+        "resetStats": { "type": "boolean" },
+        "statEffects": { "$ref": "#/definitions/statEffects" },
+        "tagEffects": { "type": "array", "items": { "$ref": "#/definitions/tagEffect" } },
+        "grantedTags": { "$ref": "#/definitions/ids" },
+        "removedTags": { "$ref": "#/definitions/ids" },
+        "lockActions": { "$ref": "#/definitions/ids", "description": "Actions of the same challenge." },
+        "unlockActions": { "$ref": "#/definitions/ids", "description": "Actions of the same challenge." },
+        "activatedObstacles": { "$ref": "#/definitions/ids", "description": "Obstacles of the same challenge." },
+        "deactivatedObstacles": { "$ref": "#/definitions/ids", "description": "Obstacles of the same challenge." },
+        "prerequisites": { "$ref": "#/definitions/anyOfPrerequisites" },
+        "message": { "$ref": "#/definitions/message" }
+      }
+    },
+    "tagEffect": {
+      "type": "object", "additionalProperties": false, "required": ["tag", "required", "progressModifier", "statEffects"],
+      "properties": {
+        "tag": { "$ref": "#/definitions/ref" },
+        "required": { "type": "boolean" },
+        "progressModifier": { "type": "integer" },
+        "statEffects": { "$ref": "#/definitions/statEffects" }
+      }
+    },
+    "obstacle": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "active", "progressActivationCondition", "turnActivationCondition", "randomChanceActivationCondition", "prerequisite", "cancellationCondition", "statEffects", "tagEffects", "grantedTags", "removedTags", "activationMessage", "effectMessage", "deactivationMessage"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string", "description": "A label: takes variables." },
+        "active": { "type": "boolean", "description": "Active from the start." },
+        "progressActivationCondition": { "$ref": "#/definitions/noneOrPositive" },
+        "turnActivationCondition": { "$ref": "#/definitions/noneOrPositive" },
+        "randomChanceActivationCondition": { "$ref": "#/definitions/noneOrPositive", "description": "Percent; one int(1, 100) draw, rolled as architecture 3.A (Randomness) says." },
+        "prerequisite": { "$ref": "#/definitions/gate" },
+        "cancellationCondition": { "$ref": "#/definitions/gate" },
+        "statEffects": { "$ref": "#/definitions/statEffects" },
+        "tagEffects": { "type": "array", "items": { "$ref": "#/definitions/tagEffect" } },
+        "grantedTags": { "$ref": "#/definitions/ids" },
+        "removedTags": { "$ref": "#/definitions/ids" },
+        "activationMessage": { "$ref": "#/definitions/message" },
+        "effectMessage": { "$ref": "#/definitions/message" },
+        "deactivationMessage": { "$ref": "#/definitions/message" }
+      }
+    },
+    "defeatConditions": {
+      "type": "object", "additionalProperties": false,
+      "required": ["loseOnWin", "allStatsDown", "anyStatDown", "noMoreActions", "criticalStats", "turnLimit", "turnLimitOutcome"],
+      "properties": {
+        "loseOnWin": { "type": "boolean" },
+        "allStatsDown": { "type": "boolean" },
+        "anyStatDown": { "type": "boolean" },
+        "noMoreActions": { "type": "boolean" },
+        "criticalStats": { "$ref": "#/definitions/ids" },
+        "turnLimit": { "$ref": "#/definitions/optionalInt", "description": "Null for none." },
+        "turnLimitOutcome": { "enum": ["defeat", "victory"] }
+      }
+    },
+    "loot": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "prerequisite", "statEffects", "grantedTags", "removedTags"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": ["string", "null"] },
+        "prerequisite": { "$ref": "#/definitions/gate" },
+        "statEffects": { "$ref": "#/definitions/statEffects" },
+        "grantedTags": { "$ref": "#/definitions/ids" },
+        "removedTags": { "$ref": "#/definitions/ids" }
+      }
+    }
+  }
+}

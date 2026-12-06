@@ -1,0 +1,109 @@
+extends TestCase
+## The loader reads the contract's example export as written, and refuses
+## what the client cannot play.
+
+const EXAMPLE := "res://contract/examples/fixture.json"
+
+
+func _example() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(EXAMPLE))
+
+
+func _load() -> CEGameData:
+	var result := CEExportLoader.load_file(EXAMPLE)
+	assert_eq(result.errors, PackedStringArray(), "loading the example")
+	return result.data
+
+
+func test_the_synced_contract_is_the_format_this_client_reads() -> void:
+	var example := _example()
+	assert_eq(int(example["formatVersion"]), ChallengeEngine.FORMAT_VERSION, "formatVersion")
+	assert_eq(int(example["rulesVersion"]), ChallengeEngine.RULES_VERSION, "rulesVersion")
+
+
+func test_it_reads_every_kind_of_entity() -> void:
+	var data := _load()
+	assert_eq(data.game.slug, "fixture")
+	assert_eq(data.game.base_stat_effect, 2)
+	assert_eq(data.stats.size(), 4)
+	assert_eq(data.tags.size(), 4)
+	assert_eq(data.action_types.size(), 1)
+	assert_eq(data.special_powers.size(), 2)
+	assert_eq(data.characters.size(), 2)
+	assert_eq(data.parties.size(), 1)
+	assert_eq(data.challenges.size(), 1)
+
+
+func test_numbers_are_integers_not_floats() -> void:
+	var data := _load()
+	assert_eq(data.stat(1).initial_value, 0)
+	assert_eq(typeof(data.challenge(60).base_difficulty), TYPE_INT)
+	assert_eq(data.party(50).members, [40, 41] as Array[int])
+
+
+func test_lists_keep_the_export_order() -> void:
+	var ids: Array[int] = []
+	for action in _load().challenge(60).actions:
+		ids.append(action.id)
+	assert_eq(ids, [62, 63, 61] as Array[int], "actions in display order")
+
+
+func test_empty_values_keep_their_meaning() -> void:
+	var data := _load()
+	var sprint := data.action(63)
+	assert_eq(sprint.cooldown, 0, "no cooldown")
+	assert_eq(sprint.max_uses, 0, "no use limit")
+	assert_eq(data.action(61).cooldown, 2)
+	assert_null(data.challenge(60).defeat_loot, "no defeat loot")
+	assert_not_null(data.challenge(60).victory_loot)
+	assert_null(data.stat(3).minimum, "a world stat with no floor")
+	assert_eq(data.stat(1).minimum, 0)
+	assert_eq(data.tag(12).slug, "", "a challenge tag without a slug")
+	assert_eq(data.tag(12).scope_challenge, 60)
+	assert_eq(data.party(50).max_members, 4)
+	assert_null(data.obstacle(70).prerequisite, "no activation condition")
+	assert_eq(data.obstacle(70).random_chance_activation_condition, 30)
+
+
+func test_texts_are_raw() -> void:
+	var data := _load()
+	assert_eq(data.action(61).message.text, "{c.ana} climbs, {s.hp.mood}.")
+	var situation := data.challenge(60).situation
+	assert_eq(situation.meta[0].value, "{c.ana.slug}")
+	assert_eq(situation.variants[0].mode, CEMessageVariant.MODE_REPLACE)
+	assert_eq(situation.variants[0].conditions[0].required_tags, [12] as Array[int])
+
+
+func test_an_any_of_list_keeps_its_empty_entries() -> void:
+	var rest := _load().action(62)
+	assert_eq(rest.prerequisites.size(), 2)
+	assert_eq(rest.prerequisites[0].required_tags, [] as Array[int])
+
+
+func test_another_format_version_is_refused() -> void:
+	var example := _example()
+	example["formatVersion"] = 99
+	var result := CEExportLoader.load_dict(example)
+	assert_false(result.ok())
+	assert_null(result.data)
+	assert_true(result.errors[0].begins_with("This client reads formatVersion 1"), result.errors[0])
+
+
+func test_a_reference_to_nothing_is_refused() -> void:
+	var example := _example()
+	example["parties"][0]["members"].append(999)
+	var result := CEExportLoader.load_dict(example)
+	assert_eq(result.errors, PackedStringArray(["Party 50 names character 999, which the export does not hold."]))
+
+
+func test_an_action_naming_another_challenges_action_is_refused() -> void:
+	var example := _example()
+	example["challenges"][0]["actions"][0]["unlockActions"].append(999)
+	var result := CEExportLoader.load_dict(example)
+	assert_eq(result.errors, PackedStringArray(["Action 62 names action 999, which is not in its challenge."]))
+
+
+func test_text_that_is_not_json_is_refused() -> void:
+	var result := CEExportLoader.load_text("{ not json")
+	assert_false(result.ok())
+	assert_true(result.errors[0].begins_with("Not JSON"), result.errors[0])

@@ -1,0 +1,578 @@
+{
+    "formatVersion": 1,
+    "rulesVersion": 1,
+    "exportedAt": "2026-12-02T12:00:00Z",
+    "game": {
+        "id": 1,
+        "name": "Fixture",
+        "slug": "fixture",
+        "premise": "A pass in the mountains.",
+        "baseStatEffect": 2,
+        "startingParty": 50,
+        "openingChallenge": 60,
+        "openingChallengeForced": true,
+        "developerShortcuts": true,
+        "messageKeys": [
+            {
+                "key": "speaker",
+                "value": "narrator"
+            }
+        ]
+    },
+    "stats": [
+        {
+            "id": 1,
+            "name": "HP",
+            "slug": "hp",
+            "type": 0,
+            "resettable": true,
+            "initialValue": 0,
+            "minimum": 0,
+            "maximumMode": "base",
+            "maximumValue": null,
+            "textRanges": [
+                {
+                    "key": "mood",
+                    "min": null,
+                    "max": 2,
+                    "text": "hurt"
+                },
+                {
+                    "key": "mood",
+                    "min": 3,
+                    "max": null,
+                    "text": "fine"
+                }
+            ]
+        },
+        {
+            "id": 2,
+            "name": "Gold",
+            "slug": "gold",
+            "type": 1,
+            "resettable": false,
+            "initialValue": 0,
+            "minimum": 0,
+            "maximumMode": "fixed",
+            "maximumValue": 99,
+            "textRanges": []
+        },
+        {
+            "id": 3,
+            "name": "Day",
+            "slug": "day",
+            "type": 3,
+            "resettable": false,
+            "initialValue": 1,
+            "minimum": null,
+            "maximumMode": "none",
+            "maximumValue": null,
+            "textRanges": []
+        },
+        {
+            "id": 4,
+            "name": "Hands",
+            "slug": "hands",
+            "type": 2,
+            "resettable": false,
+            "initialValue": 0,
+            "minimum": 0,
+            "maximumMode": "base",
+            "maximumValue": null,
+            "textRanges": []
+        }
+    ],
+    "tags": [
+        {
+            "id": 10,
+            "name": "Forest",
+            "displayName": "The old forest",
+            "slug": "forest",
+            "type": 3,
+            "scopeChallenge": null
+        },
+        {
+            "id": 11,
+            "name": "Rope",
+            "displayName": "Rope",
+            "slug": "rope",
+            "type": 2,
+            "scopeChallenge": null
+        },
+        {
+            "id": 12,
+            "name": "Storm",
+            "displayName": "Storm",
+            "slug": null,
+            "type": 1,
+            "scopeChallenge": 60
+        },
+        {
+            "id": 13,
+            "name": "Crossed the pass",
+            "displayName": "Crossed the pass",
+            "slug": "crossed",
+            "type": 4,
+            "scopeChallenge": null
+        }
+    ],
+    "actionTypes": [
+        {
+            "id": 20,
+            "name": "Physical"
+        }
+    ],
+    "specialPowers": [
+        {
+            "id": 30,
+            "name": "Rally",
+            "description": "Keeps spirits up.",
+            "equippable": false,
+            "equipmentSlot": null,
+            "resourceTags": [],
+            "passiveEffects": [],
+            "effects": [
+                {
+                    "id": 31,
+                    "name": "Rally them",
+                    "actionType": 20,
+                    "progressModifier": 2,
+                    "statEffects": [
+                        {
+                            "stat": 1,
+                            "effect": 1,
+                            "override": false,
+                            "restoreToBase": false
+                        }
+                    ],
+                    "prerequisite": {
+                        "requiredTags": [
+                            11
+                        ],
+                        "requireAll": false,
+                        "excludedTags": [],
+                        "excludeIfAll": false,
+                        "matchStats": [],
+                        "matchAll": false,
+                        "statsLower": [],
+                        "lowerAll": false
+                    },
+                    "message": {
+                        "id": 100,
+                        "text": "{c.ana} rallies.",
+                        "meta": [],
+                        "variants": [
+                            {
+                                "id": 101,
+                                "mode": "add",
+                                "position": 1,
+                                "text": "Loudly.",
+                                "meta": [],
+                                "conditions": []
+                            }
+                        ]
+                    }
+                }
+            ],
+            "textOverrides": [
+                {
+                    "key": "title",
+                    "value": "the Brave",
+                    "priority": 1
+                }
+            ]
+        },
+        {
+            "id": 32,
+            "name": "Cloak",
+            "description": null,
+            "equippable": true,
+            "equipmentSlot": 4,
+            "resourceTags": [],
+            "passiveEffects": [
+                {
+                    "stat": 1,
+                    "effect": 1,
+                    "override": false,
+                    "restoreToBase": false
+                }
+            ],
+            "effects": [],
+            "textOverrides": []
+        }
+    ],
+    "characters": [
+        {
+            "id": 40,
+            "name": "Ana",
+            "slug": "ana",
+            "textKeys": [
+                {
+                    "key": "title",
+                    "value": "the Quiet"
+                }
+            ],
+            "stats": [
+                {
+                    "stat": 1,
+                    "effect": 5,
+                    "override": false,
+                    "restoreToBase": false
+                }
+            ],
+            "specialPowers": [
+                30,
+                32
+            ],
+            "equippedPowers": [
+                32
+            ],
+            "resourceTags": [
+                11
+            ]
+        },
+        {
+            "id": 41,
+            "name": "Bram",
+            "slug": "bram",
+            "textKeys": [],
+            "stats": [
+                {
+                    "stat": 1,
+                    "effect": 3,
+                    "override": false,
+                    "restoreToBase": false
+                }
+            ],
+            "specialPowers": [],
+            "equippedPowers": [],
+            "resourceTags": []
+        }
+    ],
+    "parties": [
+        {
+            "id": 50,
+            "name": "Party 50",
+            "slug": "vanguard",
+            "members": [
+                40,
+                41
+            ],
+            "resourceTags": [],
+            "partyStats": [
+                {
+                    "stat": 2,
+                    "effect": 3,
+                    "override": false,
+                    "restoreToBase": false
+                }
+            ],
+            "startingLocation": 10,
+            "maxMembers": 4
+        }
+    ],
+    "challenges": [
+        {
+            "id": 60,
+            "name": "Challenge 60",
+            "slug": "pass",
+            "baseDifficulty": 6,
+            "situation": {
+                "id": 130,
+                "text": "The pass is narrow.",
+                "meta": [
+                    {
+                        "key": "speaker",
+                        "value": "{c.ana.slug}"
+                    }
+                ],
+                "variants": [
+                    {
+                        "id": 131,
+                        "mode": "replace",
+                        "position": 1,
+                        "text": "The wind howls.",
+                        "meta": [],
+                        "conditions": [
+                            {
+                                "requiredTags": [
+                                    12
+                                ],
+                                "requireAll": false,
+                                "excludedTags": [],
+                                "excludeIfAll": false,
+                                "matchStats": [],
+                                "matchAll": false,
+                                "statsLower": [],
+                                "lowerAll": false
+                            }
+                        ]
+                    }
+                ]
+            },
+            "relevantStats": [
+                1,
+                2,
+                3
+            ],
+            "challengeTags": [
+                11
+            ],
+            "prerequisite": {
+                "requiredTags": [
+                    10
+                ],
+                "requireAll": false,
+                "excludedTags": [],
+                "excludeIfAll": false,
+                "matchStats": [],
+                "matchAll": false,
+                "statsLower": [],
+                "lowerAll": false
+            },
+            "actions": [
+                {
+                    "id": 62,
+                    "name": "Rest",
+                    "actionTypes": [],
+                    "progress": 0,
+                    "active": true,
+                    "startCoolingDown": false,
+                    "cooldown": null,
+                    "maxUses": 1,
+                    "displayPriority": 0,
+                    "resetStats": true,
+                    "statEffects": [
+                        {
+                            "stat": 1,
+                            "effect": 0,
+                            "override": false,
+                            "restoreToBase": true
+                        }
+                    ],
+                    "tagEffects": [],
+                    "grantedTags": [],
+                    "removedTags": [],
+                    "lockActions": [
+                        62
+                    ],
+                    "unlockActions": [
+                        63
+                    ],
+                    "activatedObstacles": [],
+                    "deactivatedObstacles": [],
+                    "prerequisites": [
+                        {
+                            "requiredTags": [],
+                            "requireAll": false,
+                            "excludedTags": [],
+                            "excludeIfAll": false,
+                            "matchStats": [],
+                            "matchAll": false,
+                            "statsLower": [],
+                            "lowerAll": false
+                        },
+                        {
+                            "requiredTags": [
+                                11
+                            ],
+                            "requireAll": false,
+                            "excludedTags": [],
+                            "excludeIfAll": false,
+                            "matchStats": [],
+                            "matchAll": false,
+                            "statsLower": [],
+                            "lowerAll": false
+                        }
+                    ],
+                    "message": null
+                },
+                {
+                    "id": 63,
+                    "name": "Sprint",
+                    "actionTypes": [],
+                    "progress": 2,
+                    "active": false,
+                    "startCoolingDown": false,
+                    "cooldown": null,
+                    "maxUses": null,
+                    "displayPriority": 0,
+                    "resetStats": false,
+                    "statEffects": [],
+                    "tagEffects": [],
+                    "grantedTags": [],
+                    "removedTags": [],
+                    "lockActions": [],
+                    "unlockActions": [],
+                    "activatedObstacles": [
+                        70
+                    ],
+                    "deactivatedObstacles": [
+                        70
+                    ],
+                    "prerequisites": [],
+                    "message": null
+                },
+                {
+                    "id": 61,
+                    "name": "Climb",
+                    "actionTypes": [
+                        20
+                    ],
+                    "progress": 3,
+                    "active": true,
+                    "startCoolingDown": false,
+                    "cooldown": 2,
+                    "maxUses": null,
+                    "displayPriority": 1,
+                    "resetStats": false,
+                    "statEffects": [
+                        {
+                            "stat": 1,
+                            "effect": -1,
+                            "override": false,
+                            "restoreToBase": false
+                        }
+                    ],
+                    "tagEffects": [
+                        {
+                            "tag": 11,
+                            "required": true,
+                            "progressModifier": 1,
+                            "statEffects": []
+                        }
+                    ],
+                    "grantedTags": [
+                        13
+                    ],
+                    "removedTags": [],
+                    "lockActions": [],
+                    "unlockActions": [],
+                    "activatedObstacles": [],
+                    "deactivatedObstacles": [],
+                    "prerequisites": [],
+                    "message": {
+                        "id": 120,
+                        "text": "{c.ana} climbs, {s.hp.mood}.",
+                        "meta": [],
+                        "variants": []
+                    }
+                }
+            ],
+            "obstacles": [
+                {
+                    "id": 70,
+                    "name": "Rockfall",
+                    "active": false,
+                    "progressActivationCondition": null,
+                    "turnActivationCondition": null,
+                    "randomChanceActivationCondition": 30,
+                    "prerequisite": null,
+                    "cancellationCondition": null,
+                    "statEffects": [
+                        {
+                            "stat": 1,
+                            "effect": -1,
+                            "override": false,
+                            "restoreToBase": false
+                        }
+                    ],
+                    "tagEffects": [],
+                    "grantedTags": [],
+                    "removedTags": [],
+                    "activationMessage": {
+                        "id": 110,
+                        "text": "Rocks start to fall.",
+                        "meta": [],
+                        "variants": []
+                    },
+                    "effectMessage": {
+                        "id": 111,
+                        "text": "A rock hits {c.bram}.",
+                        "meta": [],
+                        "variants": []
+                    },
+                    "deactivationMessage": {
+                        "id": 112,
+                        "text": "The rocks settle.",
+                        "meta": [],
+                        "variants": []
+                    }
+                },
+                {
+                    "id": 71,
+                    "name": "Gale",
+                    "active": true,
+                    "progressActivationCondition": 3,
+                    "turnActivationCondition": null,
+                    "randomChanceActivationCondition": null,
+                    "prerequisite": null,
+                    "cancellationCondition": {
+                        "requiredTags": [
+                            13
+                        ],
+                        "requireAll": false,
+                        "excludedTags": [],
+                        "excludeIfAll": false,
+                        "matchStats": [],
+                        "matchAll": false,
+                        "statsLower": [],
+                        "lowerAll": false
+                    },
+                    "statEffects": [],
+                    "tagEffects": [
+                        {
+                            "tag": 11,
+                            "required": true,
+                            "progressModifier": 1,
+                            "statEffects": [
+                                {
+                                    "stat": 1,
+                                    "effect": 1,
+                                    "override": false,
+                                    "restoreToBase": false
+                                }
+                            ]
+                        }
+                    ],
+                    "grantedTags": [
+                        12
+                    ],
+                    "removedTags": [],
+                    "activationMessage": null,
+                    "effectMessage": null,
+                    "deactivationMessage": null
+                }
+            ],
+            "defeatConditions": {
+                "loseOnWin": false,
+                "allStatsDown": false,
+                "anyStatDown": true,
+                "noMoreActions": true,
+                "criticalStats": [
+                    1
+                ],
+                "turnLimit": 5,
+                "turnLimitOutcome": "victory"
+            },
+            "victoryLoot": {
+                "id": 80,
+                "name": "Summit",
+                "prerequisite": null,
+                "statEffects": [
+                    {
+                        "stat": 2,
+                        "effect": 2,
+                        "override": false,
+                        "restoreToBase": false
+                    }
+                ],
+                "grantedTags": [
+                    13
+                ],
+                "removedTags": []
+            },
+            "defeatLoot": null
+        }
+    ]
+}
