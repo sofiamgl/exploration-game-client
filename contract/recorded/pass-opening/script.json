@@ -1,0 +1,156 @@
+{
+    "description": "The example game, two runs. The forced opening challenge, played out: the refusals of a run that has not ended, a chance obstacle that strikes, a cooldown, the victory, finishing and moving on. Then a run the player picked: a once-only action, no changing the run after its first move, abandoning it, and winning it in one move with a power chosen in the interrupt (the first run's story tag has cancelled an obstacle by then).",
+    "game": "../../examples/fixture.json",
+    "steps": [
+        {
+            "op": "play",
+            "action": 61
+        },
+        {
+            "op": "newWorld",
+            "rolls": [
+                80
+            ]
+        },
+        {
+            "op": "abandon"
+        },
+        {
+            "op": "selectChallenge",
+            "challenge": 60
+        },
+        {
+            "op": "finish"
+        },
+        {
+            "op": "continue"
+        },
+        {
+            "op": "play",
+            "action": 63
+        },
+        {
+            "op": "play",
+            "action": 999
+        },
+        {
+            "op": "play",
+            "action": 61,
+            "rolls": [
+                10
+            ]
+        },
+        {
+            "op": "play",
+            "action": 61
+        },
+        {
+            "op": "play",
+            "action": 62
+        },
+        {
+            "op": "finish"
+        },
+        {
+            "op": "finish"
+        },
+        {
+            "op": "play",
+            "action": 61
+        },
+        {
+            "op": "selectParty",
+            "party": 50
+        },
+        {
+            "op": "continue"
+        },
+        {
+            "op": "selectParty",
+            "party": 999
+        },
+        {
+            "op": "selectChallenge",
+            "challenge": 999
+        },
+        {
+            "op": "selectChallenge",
+            "challenge": 60,
+            "rolls": [
+                80
+            ]
+        },
+        {
+            "op": "play",
+            "action": 62,
+            "rolls": [
+                80
+            ]
+        },
+        {
+            "op": "play",
+            "action": 62
+        },
+        {
+            "op": "selectChallenge",
+            "challenge": 60
+        },
+        {
+            "op": "selectParty",
+            "party": 50
+        },
+        {
+            "op": "abandon"
+        },
+        {
+            "op": "selectChallenge",
+            "challenge": 60,
+            "rolls": [
+                80
+            ]
+        },
+        {
+            "op": "play",
+            "action": 61,
+            "powers": [
+                {
+                    "character": 41,
+                    "effect": 31
+                }
+            ]
+        },
+        {
+            "op": "play",
+            "action": 61,
+            "powers": [
+                {
+                    "character": 40,
+                    "effect": 31
+                },
+                {
+                    "character": 40,
+                    "effect": 31
+                }
+            ]
+        },
+        {
+            "op": "play",
+            "action": 61,
+            "powers": [
+                {
+                    "character": 40,
+                    "effect": 31
+                }
+            ],
+            "rolls": [
+                80
+            ]
+        },
+        {
+            "op": "finish"
+        },
+        {
+            "op": "continue"
+        }
+    ]
+}

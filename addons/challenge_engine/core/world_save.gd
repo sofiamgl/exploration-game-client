@@ -1,0 +1,125 @@
+## A world and its run as plain data, in the save shape (the backend's
+## WorldSaveWriter): what a recorded playthrough compares after every step,
+## and what the game saves. States name their template by id. Sets are
+## sorted by id; lists whose order is behaviour keep the engine's order
+## (party members, the run's active actions and messages); maps keyed by id
+## are rows sorted by id.
+class_name CEWorldSave
+extends RefCounted
+
+
+static func write(world: CEWorld, run: CEPlaythrough) -> Dictionary:
+	var parties: Array = []
+	for party: CEPartyState in world.parties:
+		parties.append(_party(party))
+	parties.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["party"]) < int(b["party"]))
+	var characters: Array = []
+	for character: CECharacterState in world.characters:
+		characters.append(_character(character))
+	characters.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["character"]) < int(b["character"]))
+	return {
+		"activeParty": null if world.active_party == null else world.active_party.party.id,
+		"pendingChallenge": world.pending_challenge,
+		"storyTags": _sorted(world.story_tags),
+		"worldStats": _stats(world.world_stats),
+		"latchedListeners": _sorted(world.latched_listeners),
+		"parties": parties,
+		"characters": characters,
+		"playthrough": null if run == null else _run(run),
+	}
+
+
+static func _party(party: CEPartyState) -> Dictionary:
+	var members: Array = []
+	for member: CECharacterState in party.members:
+		members.append(member.character.id)
+	return {
+		"party": party.party.id,
+		"members": members,
+		"resourceTags": _sorted(party.resource_tags),
+		"location": _ref(party.location),
+		"stats": _stats(party.party_stats),
+	}
+
+
+static func _character(character: CECharacterState) -> Dictionary:
+	var text_keys: Array = []
+	for row: CEKeyValue in character.text_keys:
+		text_keys.append({"key": row.key, "value": row.value})
+	text_keys.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["key"]) < str(b["key"]))
+	return {
+		"character": character.character.id,
+		"stats": _stats(character.current_status),
+		"availablePowers": _sorted(character.available_powers),
+		"equippedPowers": _sorted(character.equipped_powers),
+		"innatePowers": _sorted(character.innate_powers),
+		"resourceTags": _sorted(character.resource_tags),
+		"textKeys": text_keys,
+	}
+
+
+static func _run(run: CEPlaythrough) -> Dictionary:
+	var available: Array[int] = []
+	for action: CEAction in run.available_actions:
+		available.append(action.id)
+	var active: Array = []
+	for action: CEAction in run.active_actions:
+		active.append(action.id)
+	var obstacles: Array[int] = []
+	for obstacle: CEObstacle in run.active_obstacles:
+		obstacles.append(obstacle.id)
+	var loot: Array = []
+	if run.finished:
+		for bundle: CELoot in run.applicable_loot():
+			loot.append("victory" if bundle == run.challenge.victory_loot else "defeat")
+	return {
+		"challenge": null if run.challenge == null else run.challenge.id,
+		"interactable": null,
+		"interactableInstanceKey": "",
+		"started": run.started,
+		"finished": run.finished,
+		"forced": run.forced,
+		"completed": run.completed,
+		"dead": run.dead,
+		"progress": run.current_progress,
+		"turnsPlayed": run.turns_played,
+		"stats": _stats(run.party_stats),
+		"resourceTags": _sorted(run.current_resource_tags),
+		"challengeTags": _sorted(run.active_challenge_tags),
+		"storyTags": _sorted(run.earned_story_tags),
+		"location": _ref(run.current_location),
+		"availableActions": _sorted(available),
+		"activeActions": active,
+		"activeObstacles": _sorted(obstacles),
+		"cooldowns": _rows(run.actions_cooldown, "action", "turns"),
+		"actionUses": _rows(run.action_uses, "action", "uses"),
+		"earnedLoot": loot,
+		"messages": run.messages_to_show,
+	}
+
+
+static func _stats(values: Array[CEStatValue]) -> Array:
+	var rows: Array = []
+	for v: CEStatValue in values:
+		rows.append({"stat": v.stat, "value": v.value})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["stat"]) < int(b["stat"]))
+	return rows
+
+
+static func _sorted(ids: Array[int]) -> Array:
+	var sorted: Array = ids.duplicate()
+	sorted.sort()
+	return sorted
+
+
+static func _rows(map: Dictionary, key_name: String, value_name: String) -> Array:
+	var keys: Array = map.keys()
+	keys.sort()
+	var rows: Array = []
+	for key: int in keys:
+		rows.append({key_name: key, value_name: int(map[key])})
+	return rows
+
+
+static func _ref(id: int) -> Variant:
+	return null if id == ChallengeEngine.NONE else id

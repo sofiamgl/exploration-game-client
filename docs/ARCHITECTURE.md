@@ -10,9 +10,11 @@ Background, in the backend repo: `CHALLENGE_ENGINE_ARCHITECTURE.md` (the rules),
 addons/challenge_engine/   The engine port. Pure logic: RefCounted classes, no nodes, no scenes.
   challenge_engine.gd        Versions this port implements (format, rules) and shared constants.
   data/                      The export, read into typed classes (CEGameData and friends) by CEExportLoader.
-  core/                      (next) Playthrough, world state, prerequisites, stat effects, text variables, world effects.
-  api/                       (next) The engine's operations, the same steps a recorded playthrough scripts.
-  random/                    (next) RandomSource: real randomness in play, a tape in tests.
+  core/                      The rules: the run (CEPlaythrough), world, party and character states, prerequisites,
+                             message variants, text variables, and the save shape (CEWorldSave).
+  api/                       CEEngine: the engine's operations, the same steps a recorded playthrough scripts, and
+                             the refusals they can answer with (CERefusal).
+  random/                    CERandomSource: real randomness in play, values a script gives in tests.
 bridge/                    (later) Small nodes that bind scenes to engine data by slug: an interactable node with an
                            @export slug (works under Area2D or Area3D), a registry of location slug → map scene.
 ui/                        Screens. main.tscn is the entry scene.
@@ -24,11 +26,12 @@ data/                      The game being played: put an export here as game.jso
 contract/                  A copy of the backend's contract/ folder, pinned by contract.lock. Never edit it by
                            hand: tools/sync_contract.sh overwrites it.
 tests/                     Headless tests: run_tests.gd runs every test_* method in tests/unit/*_test.gd.
+  recorded/                  ScenarioPlayer: plays contract/recorded/* on the port and compares with the recording.
 tools/                     Shell scripts: a pinned Godot for headless runs, contract sync, the test runner.
 docs/                      This document.
 ```
 
-`(next)` and `(later)` folders do not exist yet. They are created when their code arrives.
+`(later)` folders do not exist yet. They are created when their code arrives.
 
 ## Rules
 
@@ -39,6 +42,20 @@ docs/                      This document.
 * **Scenes bind by slug, never by id.** Ids are database ids and change between databases. Slugs are stable, and the backend refuses to export a game missing one the client needs.
 * **Text fallbacks everywhere.** A location without a scene opens a generic text room (its place description and populations). An interactable without a node shows in a "you can see…" list. Art replaces text one piece at a time.
 * **Static typing throughout.** Typed variables, typed arrays and dictionaries, `class_name` for shared classes. Engine classes are prefixed `CE` so they don't collide with a game's own classes.
+
+## Porting from the backend
+
+The port follows the PHP code line by line (`Playthrough` → `CEPlaythrough`, `GameStateService` + `PlaythroughService` + `EngineOperations` → `CEEngine`, and so on), and these are the places where a literal translation goes wrong:
+
+* **PHP loops walk a snapshot.** Iterating a Doctrine collection copies it first, so PHP code that removes obstacles from the list it is walking works there. Here, walk `.duplicate()`.
+* **Sorting.** PHP's `usort` is stable and GDScript's `sort_custom` is not. Either keep the export's order (it is already the engine's), sort with a total order (an id tiebreak), or use a stable sort (`CEMessages.stable_sort_by_priority()`).
+* **Integers.** Everything is an `int`, the toll split included (`split_by_largest_remainder()`: integer division and remainders only). Never let a JSON float into the rules.
+* **Draws.** The two random draws happen exactly where the backend draws, and only then: an obstacle with other conditions that do not hold rolls nothing; a single best text override picks nothing.
+* **Refusals in the backend's order.** No world, then a finished or forced run, then an unknown id, then a run in progress, then the gate. The first that applies is the answer.
+* **When the run is loaded.** A world keeps a run only once something is selected on it; until then each operation works on a fresh, unsaved one (`CEEngine._load_run()`), as the backend does.
+* **No references back to the world.** States are `RefCounted`, and a cycle (world → party → world) would never be freed: what needs the world takes it as a parameter.
+
+A rule the backend changes on purpose bumps its `rulesVersion` and re-records; the port catches up until the recordings pass again.
 
 ## Naming
 
@@ -62,7 +79,7 @@ tools/sync_contract.sh --update   # move the lock to the backend's HEAD (or: --u
 
 The backend is read from `../exploration-game-backend` (override with `BACKEND_REPO=…`). The copy is committed, so a pull request that moves the lock shows exactly what changed in the contract, and with recorded playthroughs, which behaviour moved.
 
-What the port implements is stated in `addons/challenge_engine/challenge_engine.gd` (`FORMAT_VERSION`, `RULES_VERSION`). The tests check them against the synced contract.
+What the port implements is stated in `addons/challenge_engine/challenge_engine.gd` (`FORMAT_VERSION`, `RULES_VERSION`). The tests check them against the synced contract, and replay every recorded playthrough (`tests/unit/recorded_playthroughs_test.gd`): a failure names the first step and field where the port answered differently, e.g. `step 10, state.playthrough.progress: expected 6, got 7`.
 
 ## Tests
 
