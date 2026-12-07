@@ -1,0 +1,88 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxFlat" id="chip"]
+content_margin_left = 8.0
+content_margin_top = 2.0
+content_margin_right = 8.0
+content_margin_bottom = 2.0
+bg_color = Color(0.22, 0.24, 0.29, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="chip_danger"]
+content_margin_left = 8.0
+content_margin_top = 2.0
+content_margin_right = 8.0
+content_margin_bottom = 2.0
+bg_color = Color(0.45, 0.16, 0.16, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="portrait"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.13, 0.14, 0.17, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4, 0.42, 0.48, 1)
+
+[sub_resource type="StyleBoxFlat" id="dialog"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+bg_color = Color(0.16, 0.17, 0.2, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4, 0.42, 0.48, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[resource]
+default_font_size = 18
+HBoxContainer/constants/separation = 8
+VBoxContainer/constants/separation = 8
+HFlowContainer/constants/h_separation = 6
+HFlowContainer/constants/v_separation = 6
+Chip/base_type = &"PanelContainer"
+Chip/styles/panel = SubResource("chip")
+ChipDanger/base_type = &"PanelContainer"
+ChipDanger/styles/panel = SubResource("chip_danger")
+DialogPanel/base_type = &"PanelContainer"
+DialogPanel/styles/panel = SubResource("dialog")
+EmptyNote/base_type = &"Label"
+EmptyNote/colors/font_color = Color(0.6, 0.62, 0.66, 1)
+FieldLabel/base_type = &"Label"
+FieldLabel/colors/font_color = Color(0.7, 0.72, 0.76, 1)
+HeaderLarge/base_type = &"Label"
+HeaderLarge/font_sizes/font_size = 30
+HeaderMedium/base_type = &"Label"
+HeaderMedium/font_sizes/font_size = 22
+HeaderSmall/base_type = &"Label"
+HeaderSmall/font_sizes/font_size = 19
+Notice/base_type = &"Label"
+Notice/colors/font_color = Color(1, 0.75, 0.4, 1)
+Pages/base_type = &"HBoxContainer"
+Pages/constants/separation = 40
+Portrait/base_type = &"PanelContainer"
+Portrait/styles/panel = SubResource("portrait")
+PortraitKey/base_type = &"Label"
+PortraitKey/colors/font_color = Color(0.7, 0.72, 0.76, 1)
+PortraitKey/font_sizes/font_size = 13
+ScreenMargin/base_type = &"MarginContainer"
+ScreenMargin/constants/margin_bottom = 28
+ScreenMargin/constants/margin_left = 40
+ScreenMargin/constants/margin_right = 40
+ScreenMargin/constants/margin_top = 28

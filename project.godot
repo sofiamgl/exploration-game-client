@@ -28,6 +28,14 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 
+[gui]
+
+theme/custom="res://ui/theme/main_theme.tres"
+
+[internationalization]
+
+locale/translations_pot_files=PackedStringArray("res://ui/main.gd", "res://ui/screens/game_screen.gd", "res://ui/screens/setup_screen.tscn", "res://ui/screens/challenge_screen.gd", "res://ui/screens/challenge_screen.tscn", "res://ui/screens/power_dialog.gd", "res://ui/screens/power_dialog.tscn", "res://ui/screens/results_screen.gd", "res://ui/screens/results_screen.tscn", "res://ui/widgets/run_status.gd", "res://ui/widgets/stat_ribbon.gd")
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

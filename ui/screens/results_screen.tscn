@@ -1,0 +1,116 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/screens/results_screen.gd" id="1_screen"]
+[ext_resource type="Script" path="res://ui/widgets/stat_ribbon.gd" id="2_stats"]
+[ext_resource type="Script" path="res://ui/widgets/run_status.gd" id="3_status"]
+
+[node name="ResultsScreen" type="MarginContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenMargin"
+script = ExtResource("1_screen")
+
+[node name="Body" type="VBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"HeaderLarge"
+text = "Challenge"
+
+[node name="Stats" type="HFlowContainer" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2_stats")
+
+[node name="Notice" type="Label" parent="Body"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"Notice"
+autowrap_mode = 3
+
+[node name="Pages" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"Pages"
+
+[node name="LeftScroll" type="ScrollContainer" parent="Body/Pages"]
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_scroll_mode = 0
+
+[node name="Left" type="VBoxContainer" parent="Body/Pages/LeftScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Outcome" type="Label" parent="Body/Pages/LeftScroll/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"HeaderMedium"
+
+[node name="OutcomeText" type="Label" parent="Body/Pages/LeftScroll/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+
+[node name="Consequences" type="VBoxContainer" parent="Body/Pages/LeftScroll/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Rule" type="HSeparator" parent="Body/Pages/LeftScroll/Left/Consequences"]
+layout_mode = 2
+
+[node name="ConsequencesHeading" type="Label" parent="Body/Pages/LeftScroll/Left/Consequences"]
+layout_mode = 2
+theme_type_variation = &"HeaderMedium"
+text = "Consequences"
+
+[node name="Loot" type="VBoxContainer" parent="Body/Pages/LeftScroll/Left/Consequences"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Rule" type="HSeparator" parent="Body/Pages/LeftScroll/Left"]
+layout_mode = 2
+
+[node name="Status" type="VBoxContainer" parent="Body/Pages/LeftScroll/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("3_status")
+
+[node name="Right" type="VBoxContainer" parent="Body/Pages"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LogScroll" type="ScrollContainer" parent="Body/Pages/Right"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Log" type="VBoxContainer" parent="Body/Pages/Right/LogScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Body/Pages/Right"]
+layout_mode = 2
+alignment = 2
+
+[node name="NewWorld" type="Button" parent="Body/Pages/Right/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Start a new world"
+flat = true
+
+[node name="Continue" type="Button" parent="Body/Pages/Right/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Continue in this world"

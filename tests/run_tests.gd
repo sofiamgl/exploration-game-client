@@ -7,6 +7,12 @@ const TESTS_DIR := "res://tests/unit"
 
 
 func _initialize() -> void:
+	# Deferred: the root enters the tree after _initialize(), and screen tests
+	# need nodes they add to it to get _ready().
+	_run_all.call_deferred()
+
+
+func _run_all() -> void:
 	var passed := 0
 	var failed := 0
 	for file in DirAccess.get_files_at(TESTS_DIR):
