@@ -34,6 +34,22 @@ In Godot terms:
 * A **location** (a location tag) is a **room scene**: a top-down 2D map by default (Godot's TileMap), where the player's party walks around.
 * An **interactable** is a node placed in the room (`InteractableNode`, `@export slug`, under an `Area2D`). Walking up to it and pressing the interact key opens what it offers: its challenges and world events. Populations decide how many there are, and which are present.
 * A location with no room scene opens a generic text room: its place description and a "you can see…" list. This is the text fallback.
+
+**How an interactable is triggered** is set on its node in Godot (`@export var trigger`), not in the backend:
+
+* **Interact** (the default): walk up to it and press the interact key. If more than one option is open (several challenges or world events whose prerequisites hold), a menu offers them.
+* **Touch**: it fires as soon as the party steps on it, with no menu. This is for doors, traps and cutscene triggers. A touch interactable fires **its one open option**. Optionally the node names which option to fire (`@export var fires`: a challenge or world-event slug), for when the interactable has other uses as well.
+
+**Doors and other transports have a single purpose.** A transport is an interactable whose world event moves the party: a `WETagChange` that grants a location tag. At most it also has a challenge that unlocks it, gated so that exactly one option is open at a time:
+
+| Interactable "Cellar door" | Prerequisite |
+| --- | --- |
+| Challenge *Force the lock* (grants the story tag *cellar_open*) | not *cellar_open* |
+| World event *Go down to the cellar* (grants the location tag *cellar*) | *cellar_open* |
+
+The first touch plays the lock challenge; once it is won, the same touch takes the party down. If a touch finds no open option, nothing happens; in a debug build it also logs which prerequisites failed. If it finds more than one, that is an authoring slip: the game falls back to the menu, and a debug build warns. The backend cannot check this on export, because it doesn't know which interactables are touch-triggered, and whether two prerequisites can hold at once depends on play.
+
+**Changing rooms.** When the party's location changes, the client opens that location's room scene. It puts the party at an arrival marker (`@export var from_location`: "arriving from the hall, appear here"), or at the room's default spawn point.
 * Top-down is the default; side view or point-and-click are games' own choices, made by replacing the player and room nodes.
 
 ### Challenge stages (a challenge being played)
@@ -65,7 +81,7 @@ A challenge with no stage of its own plays on the **default stage**, which is to
 
 * **Slugs on actions and obstacles.** Today only the game, stats, tags, characters, parties and challenges carry one (`contract/export.schema.json`). Reactions and hotspots bind to actions and obstacles, so those need slugs: in the backend's entities and admin, the export, and `ExportValidator`. Special powers and loot probably too (a power's icon, a reward's picture).
 * **What a step changed, as events.** For reactions to watch: the action played, the powers used, progress gained, stats changed, obstacles that came and went, tags granted and removed, actions unlocked and locked, how the run ended. These can be worked out on the client by comparing the run before and after a step, so neither the rules port nor the contract needs to change.
-* **Interactables, places and world events in the export.** This is already the next layer of the roadmap (`CLIENT_EXPORT_SKETCH.md`, phase 6).
+* **Interactables, places and world events in the export.** This is already the next layer of the roadmap (`CLIENT_EXPORT_SKETCH.md`, phase 6). The backend already gives interactables and world events slugs, so room nodes and touch triggers can name them once they're exported.
 
 ## How this reorders the work
 
@@ -81,7 +97,7 @@ Art stays placeholder throughout. Each game replaces it.
 
 ## Still open
 
-* **Moving between rooms.** Doors and exits as nodes bound to a location slug? And does the backend know about connections between locations, or only the client?
+* **Connections between locations.** Doors are interactables with a move event (above), so the backend knows each door's target. Whether it should also hold a map of locations (to draw a world map, or to check that every door leads somewhere) is open.
 * **Party on the map.** Does the whole party walk (followers), or one leader sprite?
 * **Combat feel.** Does any challenge want real-time input (timing, dodging), or are all choices turn-based menus and hotspots? This template assumes turn-based.
 * **Editor helpers.** Later, a small editor plugin could offer slug pickers (a dropdown of the export's challenges instead of typing a slug). Not before the patterns settle.
