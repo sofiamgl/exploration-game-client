@@ -17,13 +17,19 @@ addons/challenge_engine/   The engine port. Pure logic: RefCounted classes, no n
   random/                    CERandomSource: real randomness in play, values a script gives in tests.
 bridge/                    (later) Small nodes that bind scenes to engine data by slug: an interactable node with an
                            @export slug (works under Area2D or Area3D), a registry of location slug → map scene.
-ui/                        Screens. main.tscn is the entry scene: it loads the game and shows the flow's screen.
-  game_flow.gd               GameFlow: which screen the player is on, and the steps screens take (no nodes).
+ui/                        The template's interface. main.tscn is the entry scene: it loads the game, shows the
+                           flow's screen, and holds the journal overlay.
+  game_flow.gd               GameFlow: which screen the player is on, the steps screens take, the journal (no nodes).
   game_text.gd               GameText: names and messages as shown (variables filled; text is BBCode).
-  screens/                   One per kind of choice: setup, challenge (with the power dialog), results. Later: map,
-                             encounter, world-event inputs (party, roster, equipment, text), narration, save/load.
-  widgets/                   Pieces the screens share: messages with placeholder portraits, stats, run status, chips.
+  screens/                   The roots: GameScreen, RunScreen (a screen about the run), ChallengeStage (the root of any
+                             challenge's scene), the setup screen and the results screen.
+  stages/default_stage.tscn  The stage a challenge plays on when the game has none of its own.
+  parts/                     Independent pieces placed under a screen: title, stats, situation, turn log, action menu,
+                             power picker, progress, turns, obstacles, tags, outcome, loot, buttons, notice.
+  widgets/                   Plain controls the parts use: a message (with placeholder portrait), a chip.
+  journal/                   Journal (what the game has said) and its overlay.
   theme/main_theme.tres      The one Theme every screen uses (set in Project Settings → GUI → Theme).
+game/                      (later) The game's own scenes, bound by slug: challenges/<slug>.tscn (a stage), rooms/….
 art/placeholder/           (later) Placeholder art, meant to be replaced by each game.
 save/                      (later) SaveManager: a world, in the save shape of the backend's sketch (2.5).
 data/                      The game being played: put an export here as game.json (`app:game:export`).
@@ -63,13 +69,17 @@ A rule the backend changes on purpose bumps its `rulesVersion` and re-records; t
 
 ## Screens
 
-* **One flow, screens rebuilt.** `GameFlow` decides the screen from the engine's state (no challenge: setup; a finished run: results; otherwise the challenge, once the player pressed Start, or at once for a forced or started run). A screen reads the state in `_ready()`, calls a flow step when the player chooses, and emits `changed`; `main.gd` then builds whichever screen the flow is on. No screen keeps state of its own between steps.
-* **As the web runner.** Same steps and the same layout (two pages: the situation and the run's status on the left, the last turn and the actions on the right). A run that ends is finished at once, so the results show a world that already holds them. Setup lists the open challenges directly until interactables are in the export.
+* **One flow.** `GameFlow` decides the screen from the engine's state (no challenge: setup; a finished run: results; otherwise the challenge, once the player pressed Start, or at once for a forced or started run). Screens call flow steps when the player chooses, and emit `changed`.
+* **Screens stay up for their run.** After a step, `main.gd` refreshes the screen in place while it shows the same run (`RunScreen.refreshed`: every part redraws), and builds a new one when the flow moves on. A challenge stage therefore lives through the whole challenge, which is what reactions and animation will need.
+* **Parts, not layouts.** A screen is a root plus parts (`ui/parts/`), each a node with its own `class_name` (so it is in the editor's Add Node dialog) that finds its screen by walking up the tree (`GameScreen.of()`) and draws from the run. Parts can sit anywhere under the root and be deleted freely: nothing refers to them by path. A part that lists things (obstacles, tags, actions, stats) keeps the children placed in it in the editor (a heading) and hides itself when it has nothing to show. A stage with no `PowerPicker` gets the default one when an action first needs it.
+* **Stages by slug.** A challenge plays on `res://game/challenges/<challenge slug>.tscn` when that exists, else on `ui/stages/default_stage.tscn`. To make one, duplicate the default stage there and change it; its root must stay a `ChallengeStage`.
+* **The journal.** `GameFlow` records each challenge's situation as it opens and what every action caused (`Journal`), whether or not the player can read it. The overlay opens with a `JournalButton` part or the `open_journal` input action (J). `main.tscn`'s **Journal Openable** turns both off.
+* **As the web runner, for now.** The default stage and the results keep the web runner's layout (two pages: the situation and the run's status on the left, the last turn and the actions on the right). A run that ends is finished at once, so the results show a world that already holds them. Setup lists the open challenges directly until interactables are in the export.
 * **Text.** Game text is BBCode (`[b]`, `[i]`, `[color=…]`, `[shake]`, `[wave]`), which `RichTextLabel` reads as written. Run variables were filled when a message was queued; `GameText` fills the static ones (`{t.*}`, characters not in the world yet) when shown, and the run's into names (`label()`, the backend's `game_label`).
 * **Message keys** show where art will go: `style` = `narrator` gives a ribbon of the keys over the text; any other keys an empty portrait box beside it, alternating sides (`MessageView`). A game replaces these with its portraits.
 * **Interface text is translatable.** Every string the interface writes goes through `tr()` (or is a node's text in a scene, which Godot translates by itself), with the English text as the key. Game text is never looked up (`auto_translate_mode` disabled). To add a language: Project Settings → Localization → POT Generation (the UI files are listed) → generate a `.pot`, translate it into a `.po`, add the `.po` under Translations.
-* **Styling.** Screens use type variations of the one theme (`HeaderLarge`, `Chip`, `ChipDanger`, `Portrait`, `Notice`, `EmptyNote`, `ScreenMargin`, `Pages`…). A game restyles by editing or replacing `ui/theme/main_theme.tres`; node structure only changes for a different layout.
-* **Tested headless.** `tests/unit/ui_flow_test.gd` plays the flow over the example game and mounts each screen, pressing its buttons. The runner starts tests after the tree is live, so screens added to it get `_ready()`.
+* **Styling.** Parts use type variations of the one theme (`HeaderLarge`, `Chip`, `ChipDanger`, `Portrait`, `Notice`, `EmptyNote`, `ScreenMargin`, `Pages`…). A game restyles by editing or replacing `ui/theme/main_theme.tres`; node structure only changes for a different layout.
+* **Tested headless.** `tests/unit/ui_flow_test.gd` plays the flow over the example game and mounts each screen, pressing its buttons (always on the example: `main.tscn`'s **Game File** picks the export, data/game.json when empty). The runner starts tests after the tree is live, so screens added to it get `_ready()`.
 
 ## Naming
 

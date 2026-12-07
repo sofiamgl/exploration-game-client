@@ -1,8 +1,19 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/screens/results_screen.gd" id="1_screen"]
-[ext_resource type="Script" path="res://ui/widgets/stat_ribbon.gd" id="2_stats"]
-[ext_resource type="Script" path="res://ui/widgets/run_status.gd" id="3_status"]
+[ext_resource type="Script" path="res://ui/screens/run_screen.gd" id="1_screen"]
+[ext_resource type="Script" path="res://ui/parts/challenge_title.gd" id="2_title"]
+[ext_resource type="Script" path="res://ui/parts/journal_button.gd" id="3_journal"]
+[ext_resource type="Script" path="res://ui/parts/stat_ribbon.gd" id="4_stats"]
+[ext_resource type="Script" path="res://ui/parts/notice_label.gd" id="5_notice"]
+[ext_resource type="Script" path="res://ui/parts/outcome_text.gd" id="6_outcome"]
+[ext_resource type="Script" path="res://ui/parts/loot_list.gd" id="7_loot"]
+[ext_resource type="Script" path="res://ui/parts/progress_meter.gd" id="8_progress"]
+[ext_resource type="Script" path="res://ui/parts/turn_counter.gd" id="9_turns"]
+[ext_resource type="Script" path="res://ui/parts/obstacle_list.gd" id="10_obstacles"]
+[ext_resource type="Script" path="res://ui/parts/tag_list.gd" id="11_tags"]
+[ext_resource type="Script" path="res://ui/parts/turn_log.gd" id="12_log"]
+[ext_resource type="Script" path="res://ui/parts/new_world_button.gd" id="13_new_world"]
+[ext_resource type="Script" path="res://ui/parts/continue_button.gd" id="14_continue"]
 
 [node name="ResultsScreen" type="MarginContainer"]
 anchors_preset = 15
@@ -16,25 +27,41 @@ script = ExtResource("1_screen")
 [node name="Body" type="VBoxContainer" parent="."]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Body"]
+[node name="Header" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Body/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-auto_translate_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"HeaderLarge"
 text = "Challenge"
+script = ExtResource("2_title")
+
+[node name="JournalButton" type="Button" parent="Body/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Journal"
+flat = true
+script = ExtResource("3_journal")
 
 [node name="Stats" type="HFlowContainer" parent="Body"]
 unique_name_in_owner = true
 layout_mode = 2
-script = ExtResource("2_stats")
+script = ExtResource("4_stats")
+
+[node name="Heading" type="Label" parent="Body/Stats"]
+layout_mode = 2
+theme_type_variation = &"FieldLabel"
+text = "Party"
 
 [node name="Notice" type="Label" parent="Body"]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
-auto_translate_mode = 2
 theme_type_variation = &"Notice"
 autowrap_mode = 3
+script = ExtResource("5_notice")
 
 [node name="Pages" type="HBoxContainer" parent="Body"]
 layout_mode = 2
@@ -50,41 +77,92 @@ horizontal_scroll_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Outcome" type="Label" parent="Body/Pages/LeftScroll/Left"]
+[node name="Outcome" type="VBoxContainer" parent="Body/Pages/LeftScroll/Left"]
 unique_name_in_owner = true
 layout_mode = 2
-auto_translate_mode = 2
-theme_type_variation = &"HeaderMedium"
+script = ExtResource("6_outcome")
 
-[node name="OutcomeText" type="Label" parent="Body/Pages/LeftScroll/Left"]
+[node name="Loot" type="VBoxContainer" parent="Body/Pages/LeftScroll/Left"]
 unique_name_in_owner = true
 layout_mode = 2
-auto_translate_mode = 2
-autowrap_mode = 3
+script = ExtResource("7_loot")
 
-[node name="Consequences" type="VBoxContainer" parent="Body/Pages/LeftScroll/Left"]
-unique_name_in_owner = true
+[node name="Rule" type="HSeparator" parent="Body/Pages/LeftScroll/Left/Loot"]
 layout_mode = 2
 
-[node name="Rule" type="HSeparator" parent="Body/Pages/LeftScroll/Left/Consequences"]
-layout_mode = 2
-
-[node name="ConsequencesHeading" type="Label" parent="Body/Pages/LeftScroll/Left/Consequences"]
+[node name="Heading" type="Label" parent="Body/Pages/LeftScroll/Left/Loot"]
 layout_mode = 2
 theme_type_variation = &"HeaderMedium"
 text = "Consequences"
 
-[node name="Loot" type="VBoxContainer" parent="Body/Pages/LeftScroll/Left/Consequences"]
-unique_name_in_owner = true
-layout_mode = 2
-
 [node name="Rule" type="HSeparator" parent="Body/Pages/LeftScroll/Left"]
 layout_mode = 2
 
-[node name="Status" type="VBoxContainer" parent="Body/Pages/LeftScroll/Left"]
+[node name="Progress" type="HBoxContainer" parent="Body/Pages/LeftScroll/Left" node_paths=PackedStringArray("bar", "amount")]
 unique_name_in_owner = true
 layout_mode = 2
-script = ExtResource("3_status")
+script = ExtResource("8_progress")
+bar = NodePath("Bar")
+amount = NodePath("Amount")
+
+[node name="Heading" type="Label" parent="Body/Pages/LeftScroll/Left/Progress"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_type_variation = &"FieldLabel"
+text = "Progress"
+
+[node name="Bar" type="ProgressBar" parent="Body/Pages/LeftScroll/Left/Progress"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+show_percentage = false
+
+[node name="Amount" type="Label" parent="Body/Pages/LeftScroll/Left/Progress"]
+layout_mode = 2
+auto_translate_mode = 2
+
+[node name="Turns" type="HBoxContainer" parent="Body/Pages/LeftScroll/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("9_turns")
+
+[node name="Heading" type="Label" parent="Body/Pages/LeftScroll/Left/Turns"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_type_variation = &"FieldLabel"
+text = "Turns"
+
+[node name="Obstacles" type="HBoxContainer" parent="Body/Pages/LeftScroll/Left" node_paths=PackedStringArray("chips")]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("10_obstacles")
+chips = NodePath("Chips")
+
+[node name="Heading" type="Label" parent="Body/Pages/LeftScroll/Left/Obstacles"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_type_variation = &"FieldLabel"
+text = "Obstacles"
+
+[node name="Chips" type="HFlowContainer" parent="Body/Pages/LeftScroll/Left/Obstacles"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Tags" type="HBoxContainer" parent="Body/Pages/LeftScroll/Left" node_paths=PackedStringArray("chips")]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("11_tags")
+chips = NodePath("Chips")
+
+[node name="Heading" type="Label" parent="Body/Pages/LeftScroll/Left/Tags"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_type_variation = &"FieldLabel"
+text = "Tags"
+
+[node name="Chips" type="HFlowContainer" parent="Body/Pages/LeftScroll/Left/Tags"]
+layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="Right" type="VBoxContainer" parent="Body/Pages"]
 layout_mode = 2
@@ -99,6 +177,8 @@ horizontal_scroll_mode = 0
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+script = ExtResource("12_log")
+show_empty_note = false
 
 [node name="Buttons" type="HBoxContainer" parent="Body/Pages/Right"]
 layout_mode = 2
@@ -109,8 +189,10 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Start a new world"
 flat = true
+script = ExtResource("13_new_world")
 
 [node name="Continue" type="Button" parent="Body/Pages/Right/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Continue in this world"
+script = ExtResource("14_continue")

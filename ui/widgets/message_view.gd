@@ -38,6 +38,7 @@ static func make(message: Dictionary, portrait_right := false) -> MessageView:
 ## Fills [param box] with the messages, or with [param empty_note] when there are none.
 static func fill(box: Container, messages: Array[Dictionary], empty_note := "") -> void:
 	for child in box.get_children():
+		box.remove_child(child)
 		child.queue_free()
 	if messages.is_empty() and empty_note != "":
 		var note := Label.new()

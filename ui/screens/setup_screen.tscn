@@ -1,6 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/screens/setup_screen.gd" id="1_screen"]
+[ext_resource type="Script" path="res://ui/parts/notice_label.gd" id="2_notice"]
+[ext_resource type="Script" path="res://ui/parts/journal_button.gd" id="3_journal"]
 
 [node name="SetupScreen" type="MarginContainer"]
 anchors_preset = 15
@@ -14,12 +16,24 @@ script = ExtResource("1_screen")
 [node name="Body" type="VBoxContainer" parent="."]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Body"]
+[node name="Header" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Body/Header"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 auto_translate_mode = 2
 theme_type_variation = &"HeaderLarge"
 text = "Game"
+
+[node name="JournalButton" type="Button" parent="Body/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Journal"
+flat = true
+script = ExtResource("3_journal")
 
 [node name="Premise" type="RichTextLabel" parent="Body"]
 unique_name_in_owner = true
@@ -31,11 +45,10 @@ scroll_active = false
 
 [node name="Notice" type="Label" parent="Body"]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
-auto_translate_mode = 2
 theme_type_variation = &"Notice"
 autowrap_mode = 3
+script = ExtResource("2_notice")
 
 [node name="Pages" type="HBoxContainer" parent="Body"]
 layout_mode = 2

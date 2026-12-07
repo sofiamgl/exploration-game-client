@@ -1,30 +1,45 @@
 class_name GameScreen
 extends Control
-## Base for the screens main.gd switches between. A screen reads the flow
-## when it enters the tree, calls the flow's steps when the player chooses,
-## and emits [signal changed] after a step that went through: main.gd then
-## shows whichever screen the flow is on, built afresh.
+## Base for the screens main.gd switches between. A screen reads the flow,
+## takes the flow's steps when the player chooses, and emits [signal changed]
+## after a step that went through. main.gd then either refreshes it in place
+## ([method refresh]) or replaces it with the screen the flow is on now.
 ##
-## A refused step shows its reason in the node named "Notice" (unique name),
-## if the screen has one. The UI should not offer what the engine refuses,
-## so a notice points at a UI bug or a game the UI does not cover yet.
+## Parts (ui/parts/) sit anywhere under a screen and find it with [method of].
 
+## A step went through: main.gd decides what to show next.
 signal changed
+## A step was refused, with the reason as the player reads it (a NoticeLabel shows it).
+signal refused(text: String)
 
 var flow: GameFlow
 
 
-## Runs a step: on success the screen is rebuilt, else the refusal is shown.
+## Runs a step: on success the screen moves on, else the refusal is announced.
+## The UI should not offer what the engine refuses, so a refusal points at a
+## UI bug or a game the UI does not cover yet.
 func step(result: CEStepResult) -> void:
 	if result.is_done():
 		changed.emit()
 		return
-	var notice := get_node_or_null("%Notice") as Label
-	if notice != null:
-		notice.text = refusal_text(result.refusal)
-		notice.visible = true
-	else:
-		push_warning("Refused: %s" % result.refusal)
+	var text := refusal_text(result.refusal)
+	if refused.get_connections().is_empty():
+		push_warning("Refused: %s (%s)" % [text, result.refusal])
+	refused.emit(text)
+
+
+## Redraws in place after a step that kept this screen. False when the
+## screen cannot, and main.gd builds it afresh instead.
+func refresh() -> bool:
+	return false
+
+
+## The screen [param node] sits under, or null outside one (a part opened on its own in the editor).
+static func of(node: Node) -> GameScreen:
+	var at := node.get_parent()
+	while at != null and not (at is GameScreen):
+		at = at.get_parent()
+	return at as GameScreen
 
 
 func refusal_text(refusal: String) -> String:
@@ -59,7 +74,7 @@ func refusal_text(refusal: String) -> String:
 
 
 ## A button for a list of choices.
-func choice(text: String, on_pressed: Callable, current := false) -> Button:
+static func choice(text: String, on_pressed: Callable, current := false) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -68,3 +83,13 @@ func choice(text: String, on_pressed: Callable, current := false) -> Button:
 	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	button.pressed.connect(on_pressed)
 	return button
+
+
+## Removes and frees [param nodes] (what a part drew last time), so a redraw never shows both.
+static func discard(nodes: Array[Node]) -> void:
+	for node in nodes:
+		if is_instance_valid(node):
+			if node.get_parent() != null:
+				node.get_parent().remove_child(node)
+			node.queue_free()
+	nodes.clear()

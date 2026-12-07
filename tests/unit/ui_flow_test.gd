@@ -94,52 +94,110 @@ func test_power_offers_name_the_member_and_effects() -> void:
 
 # --- The screens --------------------------------------------------------------
 
-func test_the_entry_scene_opens_on_the_opening_challenge() -> void:
+const STAGE := "res://ui/stages/default_stage.tscn"
+const REST := 62
+
+
+func _button(container: Node, text: String) -> Button:
+	for child in container.find_children("*", "Button", true, false):
+		if (child as Button).text == text and not child.is_queued_for_deletion():
+			return child
+	return null
+
+
+## The entry scene on the example game, whatever is in data/game.json.
+func _main() -> Node:
 	var main: Node = load("res://ui/main.tscn").instantiate()
+	main.set("game_file", FIXTURE)
 	(Engine.get_main_loop() as SceneTree).root.add_child(main)
+	return main
+
+
+func test_the_entry_scene_opens_on_the_default_stage() -> void:
+	var main := _main()
 	var screen: GameScreen = main.call("current_screen")
-	assert_not_null(screen)
-	assert_eq(screen.scene_file_path, "res://ui/screens/challenge_screen.tscn")
+	assert_true(screen is ChallengeStage)
+	assert_eq(screen.scene_file_path, STAGE, "the example has no stage of its own")
 	main.free()
 
 
-func test_the_challenge_screen_lists_the_actions_and_hides_abandon_when_forced() -> void:
+func test_a_challenge_without_a_scene_of_its_own_plays_on_the_default_stage() -> void:
 	var flow := _flow()
-	var screen := _mount(load("res://ui/screens/challenge_screen.tscn"), flow)
+	assert_eq(ChallengeStage.path_for(flow.run().challenge), ChallengeStage.DEFAULT_STAGE)
+
+
+func test_the_stage_stays_up_across_actions_and_its_parts_redraw() -> void:
+	var main := _main()
+	var stage: ChallengeStage = main.call("current_screen")
+	var flow: GameFlow = main.get("flow")
+	_button(stage.get_node("%Actions"), flow.data.action(REST).name).pressed.emit()
+	main.call("show_screen")
+	assert_eq(main.call("current_screen"), stage, "the same stage, refreshed")
+	assert_eq(flow.run().turns_played, 1)
+	assert_false(_texts(stage.get_node("%Actions")).has(flow.data.action(REST).name), "Rest is once-only: the menu redrew without it")
+	main.free()
+
+
+func test_the_stage_lists_the_actions_and_hides_abandon_when_forced() -> void:
+	var flow := _flow()
+	var stage := _mount(load(STAGE), flow)
 	var expected: PackedStringArray = []
 	for action: CEAction in flow.run().active_actions:
 		expected.append(action.name)
-	assert_eq(_texts(screen.get_node("%Actions")), expected)
-	assert_false((screen.get_node("%Abandon") as Button).visible, "a forced run cannot be abandoned")
-	assert_eq((screen.get_node("%Title") as Label).text, flow.run().challenge.name)
-	screen.free()
+	assert_eq(_texts(stage.get_node("%Actions")), expected)
+	assert_false((stage.get_node("%Abandon") as Button).visible, "a forced run cannot be abandoned")
+	assert_eq((stage.get_node("%Title") as Label).text, flow.run().challenge.name)
+	stage.free()
 
 
 func test_an_action_with_powers_asks_first_and_plays_what_was_chosen() -> void:
 	var flow := _flow()
-	var screen := _mount(load("res://ui/screens/challenge_screen.tscn"), flow)
-	var dialog: PowerDialog = screen.get_node("%PowerDialog")
-	var climb: Button = null
-	for button in screen.get_node("%Actions").get_children():
-		if (button as Button).text == flow.data.action(CLIMB).name:
-			climb = button
-	climb.pressed.emit()
-	assert_true(dialog.visible, "the dialog opens")
+	var stage: ChallengeStage = _mount(load(STAGE), flow)
+	var picker: PowerPicker = stage.get_node("%PowerPicker")
+	assert_eq(stage.power_picker, picker, "the stage's own picker registered itself")
+	_button(stage.get_node("%Actions"), flow.data.action(CLIMB).name).pressed.emit()
+	assert_true(picker.visible, "the picker opens")
 	assert_eq(flow.run().turns_played, 0, "nothing is played before confirming")
-	assert_eq(dialog.chosen_powers(), [], "no power is chosen at first")
+	assert_eq(picker.chosen_powers(), [], "no power is chosen at first")
 
-	var rally: Button = null
-	for row in dialog.get_node("%Members").get_children():
-		for option in row.get_children():
-			if option is Button and (option as Button).text == flow.data.power_effect(RALLY_THEM).name:
-				rally = option
-	rally.pressed.emit()
-	assert_eq(dialog.chosen_powers(), [{"character": ANA, "effect": RALLY_THEM}])
+	_button(picker, flow.data.power_effect(RALLY_THEM).name).pressed.emit()
+	assert_eq(picker.chosen_powers(), [{"character": ANA, "effect": RALLY_THEM}])
 
-	(dialog.get_node("%Confirm") as Button).pressed.emit()
-	assert_false(dialog.visible)
+	_button(picker, "Confirm").pressed.emit()
+	assert_false(picker.visible)
 	assert_eq(flow.run().turns_played, 1, "the action was played")
-	screen.free()
+	stage.free()
+
+
+func test_a_stage_without_a_power_picker_gets_the_default() -> void:
+	var flow := _flow()
+	var stage: ChallengeStage = _mount(load(STAGE), flow)
+	stage.get_node("%PowerPicker").free()
+	stage.power_picker = null
+	_button(stage.get_node("%Actions"), flow.data.action(CLIMB).name).pressed.emit()
+	assert_not_null(stage.power_picker)
+	assert_true(stage.power_picker.visible)
+	stage.free()
+
+
+func test_the_journal_keeps_the_opening_and_every_action() -> void:
+	var flow := _flow()
+	var stage := _mount(load(STAGE), flow)
+	assert_eq(flow.journal.entries.size(), 1, "the situation, as the stage opened")
+	assert_eq(flow.journal.entries[0]["heading"], flow.run().challenge.name)
+	flow.opened()
+	assert_eq(flow.journal.entries.size(), 1, "an opening is kept once")
+	flow.play(CLIMB)
+	assert_eq(flow.journal.entries.size(), 2, "what the action caused")
+	stage.free()
+
+
+func test_a_game_can_keep_the_journal_closed() -> void:
+	var flow := _flow()
+	flow.journal_openable = false
+	var stage := _mount(load(STAGE), flow)
+	assert_false((stage.get_node("%JournalButton") as Button).visible)
+	stage.free()
 
 
 func test_the_setup_screen_offers_the_open_challenges_and_starts_when_ready() -> void:
@@ -157,7 +215,8 @@ func test_the_results_screen_tells_the_outcome() -> void:
 	var flow := _flow()
 	_play_to_the_end(flow)
 	var screen := _mount(load("res://ui/screens/results_screen.tscn"), flow)
-	assert_eq((screen.get_node("%Outcome") as Label).text, "Congratulations!")
+	assert_eq((screen.get_node("%Outcome").get_child(0) as Label).text, "Congratulations!")
+	assert_true((screen.get_node("%Loot") as Control).visible, "the victory loot is listed")
 	(screen.get_node("%Continue") as Button).pressed.emit()
 	assert_eq(flow.screen(), GameFlow.Screen.SETUP)
 	screen.free()

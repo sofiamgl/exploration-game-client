@@ -10,13 +10,24 @@ extends RefCounted
 ##   a forced run or one already started.
 ## * A run that ends is folded into its world at once (finish()), so the
 ##   results screen shows a world that already holds them.
+##
+## And it keeps the journal: what each challenge said as it opened, and what
+## every action caused.
+
+## A JournalButton (or the journal key) asked to open the journal.
+signal journal_requested
 
 enum Screen { SETUP, CHALLENGE, RESULTS }
 
 var engine: CEEngine
 var data: CEGameData
+var journal := Journal.new()
+## Whether the player can open the journal (set from main.tscn): a JournalButton hides itself when not.
+var journal_openable := true
 
 var _entered := false
+## The run whose opening is in the journal (its instance id).
+var _opened_run := 0
 
 
 func _init(game_engine: CEEngine) -> void:
@@ -70,10 +81,25 @@ func enter() -> void:
 ## Takes the action with the powers chosen ({character, effect} template ids), and folds the run in if it ended.
 func play(action_id: int, powers: Array = []) -> CEStepResult:
 	var result := engine.play(action_id, powers)
+	if not result.is_done():
+		return result
 	var current := run()
-	if result.is_done() and (current.dead or current.completed):
+	if current.dead or current.completed:
 		engine.finish()
+	journal.record(current.challenge.name, GameText.messages(data, current.messages_to_show))
 	return result
+
+
+## The challenge screen opened on the current run: its situation, and what
+## the opening obstacles said, go into the journal (once per run).
+func opened() -> void:
+	var current := run()
+	if current == null or current.challenge == null or current.get_instance_id() == _opened_run:
+		return
+	_opened_run = current.get_instance_id()
+	var messages := GameText.messages(data, current.situation_messages())
+	messages.append_array(GameText.messages(data, current.messages_to_show))
+	journal.record(current.challenge.name, messages)
 
 
 func abandon() -> CEStepResult:

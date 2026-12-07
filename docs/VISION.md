@@ -22,7 +22,7 @@ In Godot terms:
 ## Principles
 
 1. **The backend authors the game; Godot authors how it looks.** The backend stays presentation-agnostic: rules, content and text. Which scene a challenge uses, what reacts to an action and which parts are shown are all decided in Godot. Nothing about graphics goes into the admin.
-2. **Scenes bind to content by slug.** A file convention (`challenges/<challenge slug>.tscn`, `rooms/<location slug>.tscn`) and nodes with an `@export var slug`. Never by id: ids change between databases.
+2. **Scenes bind to content by slug.** A file convention (`game/challenges/<challenge slug>.tscn`, `game/rooms/<location slug>.tscn`) and nodes with an `@export var slug`. Never by id: ids change between databases.
 3. **Everything has a default.** A game with no custom scenes at all plays on the built-in ones (today's screens grow into these). Custom scenes replace defaults one at a time: one challenge, one room, one menu.
 4. **The engine decides, scenes present.** Scenes never change game state themselves. They read the run and call the same operations (`play`, `select_challenge`…). That keeps every game exactly as playable as the recorded playthroughs say.
 5. **Text is always there.** Every message is recorded in a **journal** the game always keeps, even when a scene shows events graphically instead of in words. The author decides whether and where the player can open it. It also serves accessibility, players who missed something, and debugging a scene.
@@ -87,7 +87,7 @@ A challenge with no stage of its own plays on the **default stage**, which is to
 
 The roadmap's step 6 widens the engine in layers. With this target, the presentation work around it goes in this order:
 
-1. **Parts and the default stage.** Split today's screens into independent parts, and make the challenge screen the default stage made of them. Cheapest now, while the screens are small. Add the journal.
+1. **Parts and the default stage.** Split today's screens into independent parts, and make the challenge screen the default stage made of them. Cheapest now, while the screens are small. Add the journal. *(Done: ARCHITECTURE.md → Screens.)*
 2. **Step events** on the client (before/after comparison), and the first reactions.
 3. **Slugs for actions and obstacles** in the backend and the export, then hotspots and reactions bound to them. One sample custom stage in the template, to prove the pattern and to copy from.
 4. **Interactables, places and world events** in the export and the port, then rooms: the top-down player, interactable nodes, the generic text room.
