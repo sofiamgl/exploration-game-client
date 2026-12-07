@@ -25,6 +25,9 @@ var journal := Journal.new()
 ## Whether the player can open the journal (set from main.tscn): a JournalButton hides itself when not.
 var journal_openable := true
 
+## What the last action played changed (RunChanges.between()).
+var last_changes: RunChanges = null
+
 var _entered := false
 ## The run whose opening is in the journal (its instance id).
 var _opened_run := 0
@@ -80,12 +83,14 @@ func enter() -> void:
 
 ## Takes the action with the powers chosen ({character, effect} template ids), and folds the run in if it ended.
 func play(action_id: int, powers: Array = []) -> CEStepResult:
+	var before := RunChanges.snapshot(run())
 	var result := engine.play(action_id, powers)
 	if not result.is_done():
 		return result
 	var current := run()
 	if current.dead or current.completed:
 		engine.finish()
+	last_changes = RunChanges.between(before, RunChanges.snapshot(current), action_id, powers)
 	journal.record(current.challenge.name, GameText.messages(data, current.messages_to_show))
 	return result
 

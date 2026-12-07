@@ -88,9 +88,9 @@ A challenge with no stage of its own plays on the **default stage**, which is to
 The roadmap's step 6 widens the engine in layers. With this target, the presentation work around it goes in this order:
 
 1. **Parts and the default stage.** Split today's screens into independent parts, and make the challenge screen the default stage made of them. Cheapest now, while the screens are small. Add the journal. *(Done: ARCHITECTURE.md → Screens.)*
-2. **Step events** on the client (before/after comparison), and the first reactions.
-3. **Slugs for actions and obstacles** in the backend and the export, then hotspots and reactions bound to them. One sample custom stage in the template, to prove the pattern and to copy from.
-4. **Interactables, places and world events** in the export and the port, then rooms: the top-down player, interactable nodes, the generic text room.
+2. **Step events** on the client (before/after comparison), and the first reactions. *(Done: `ShowWhen`, `ReactTo`, `ProgressFollower`; ARCHITECTURE.md → Screens.)*
+3. **Slugs for actions and obstacles** in the backend and the export, then hotspots and reactions bound to them (`ReactTo` an action played, `ShowWhen` an obstacle is active). One sample custom stage in the template, to prove the pattern and to copy from.
+4. **Interactables, places and world events** in the export and the port, then rooms: the top-down player, interactable nodes (interact and touch triggers), the generic text room. Then a **friendly HTML guide** for authors: building a room scene for a place, placing interactables in it, doors between rooms.
 5. **World-event inputs, saving, menus.**
 
 Art stays placeholder throughout. Each game replaces it.

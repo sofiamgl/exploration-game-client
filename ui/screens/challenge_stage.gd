@@ -9,9 +9,18 @@ extends RunScreen
 ## To make one: duplicate ui/stages/default_stage.tscn into game/challenges/,
 ## rename it after the slug, then move, restyle or delete its parts.
 
+## An action was played: what it changed. Reactions (ReactTo) listen here.
+## Emitted before the parts redraw, and before the results replace the stage.
+signal stepped(changes: RunChanges)
+
 const GAME_STAGES := "res://game/challenges/%s.tscn"
 const DEFAULT_STAGE := "res://ui/stages/default_stage.tscn"
 const DEFAULT_POWER_PICKER := preload("res://ui/parts/power_picker.tscn")
+
+## Seconds the stage stays up after the action that ends the run, showing
+## how it ended, before the results replace it. Gives the last action's
+## reactions time to play.
+@export var hold_before_results := 0.0
 
 ## Asks for powers before an action. A PowerPicker under the stage registers
 ## itself here; a stage without one gets the default when first needed.
@@ -43,7 +52,13 @@ func choose_action(action_id: int) -> void:
 
 ## Plays the action with the powers chosen ([{character, effect}] template ids).
 func play(action_id: int, powers: Array = []) -> void:
-	step(flow.play(action_id, powers))
+	var result := flow.play(action_id, powers)
+	if result.is_done():
+		stepped.emit(flow.last_changes)
+		if hold_before_results > 0.0 and run().finished:
+			refresh()
+			await get_tree().create_timer(hold_before_results).timeout
+	step(result)
 
 
 func abandon() -> void:

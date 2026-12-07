@@ -27,6 +27,8 @@ ui/                        The template's interface. main.tscn is the entry scen
   parts/                     Independent pieces placed under a screen: title, stats, situation, turn log, action menu,
                              power picker, progress, turns, obstacles, tags, outcome, loot, buttons, notice.
   widgets/                   Plain controls the parts use: a message (with placeholder portrait), a chip.
+  reactions/                 Nodes that change a scene as the run moves: ShowWhen, ReactTo, ProgressFollower; and
+                             RunChanges (what an action changed), Slugs (content by slug, typos reported).
   journal/                   Journal (what the game has said) and its overlay.
   theme/main_theme.tres      The one Theme every screen uses (set in Project Settings → GUI → Theme).
 game/                      (later) The game's own scenes, bound by slug: challenges/<slug>.tscn (a stage), rooms/….
@@ -73,6 +75,12 @@ A rule the backend changes on purpose bumps its `rulesVersion` and re-records; t
 * **Screens stay up for their run.** After a step, `main.gd` refreshes the screen in place while it shows the same run (`RunScreen.refreshed`: every part redraws), and builds a new one when the flow moves on. A challenge stage therefore lives through the whole challenge, which is what reactions and animation will need.
 * **Parts, not layouts.** A screen is a root plus parts (`ui/parts/`), each a node with its own `class_name` (so it is in the editor's Add Node dialog) that finds its screen by walking up the tree (`GameScreen.of()`) and draws from the run. Parts can sit anywhere under the root and be deleted freely: nothing refers to them by path. A part that lists things (obstacles, tags, actions, stats) keeps the children placed in it in the editor (a heading) and hides itself when it has nothing to show. A stage with no `PowerPicker` gets the default one when an action first needs it.
 * **Stages by slug.** A challenge plays on `res://game/challenges/<challenge slug>.tscn` when that exists, else on `ui/stages/default_stage.tscn`. To make one, duplicate the default stage there and change it; its root must stay a `ChallengeStage`.
+* **Reactions.** What an action changed is worked out by comparing the run just before and after it (`RunChanges`, kept as `GameFlow.last_changes`), so neither the rules port nor the contract changes for it. The stage emits it as `stepped`, before its parts redraw and before the results replace it. Reaction nodes name content by slug and are set up in the Inspector:
+  * `ShowWhen` (state): shows its parent, or a target, while a condition holds (a tag held, a stat at least or below a value, progress, turns left, the outcome). Checked as the stage opens and after each action; emits `became_true` / `became_false`.
+  * `ReactTo` (event): when an action changed something (progress, a stat up or down, a tag gained or lost, an obstacle appeared, the run won or lost), plays an animation and emits `triggered(changes)` for anything else.
+  * `ProgressFollower`: a `PathFollow2D` that moves along its path with progress (the climber on the mountain).
+  * A stage's **Hold Before Results** keeps it up for a few seconds after the last action, so its reactions are seen.
+  * Reactions to a particular action or obstacle wait for those to have slugs in the export.
 * **The journal.** `GameFlow` records each challenge's situation as it opens and what every action caused (`Journal`), whether or not the player can read it. The overlay opens with a `JournalButton` part or the `open_journal` input action (J). `main.tscn`'s **Journal Openable** turns both off.
 * **As the web runner, for now.** The default stage and the results keep the web runner's layout (two pages: the situation and the run's status on the left, the last turn and the actions on the right). A run that ends is finished at once, so the results show a world that already holds them. Setup lists the open challenges directly until interactables are in the export.
 * **Text.** Game text is BBCode (`[b]`, `[i]`, `[color=…]`, `[shake]`, `[wave]`), which `RichTextLabel` reads as written. Run variables were filled when a message was queued; `GameText` fills the static ones (`{t.*}`, characters not in the world yet) when shown, and the run's into names (`label()`, the backend's `game_label`).
