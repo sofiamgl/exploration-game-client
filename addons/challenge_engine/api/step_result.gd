@@ -5,8 +5,11 @@ extends RefCounted
 
 ## A CERefusal value, or "" when done.
 var refusal: String = ""
-## Ids of world events the step earned (always empty until the export carries them).
+## Ids of world events a finish earned as loot (it resolved them too).
 var world_events: Array[int] = []
+## What the world event waiting on the player asks (CEEngine.answer()), or null:
+## {event, effect, type, …} as the backend's StepResult::$waiting.
+var waiting: Variant = null
 
 
 static func done() -> CEStepResult:

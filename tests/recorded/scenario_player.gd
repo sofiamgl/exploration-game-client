@@ -83,6 +83,8 @@ func play(scenario: String) -> Array:
 			"worldEvents": result.world_events,
 			"situation": situation,
 			"place": place,
+			"told": text.fill_messages(engine.told()),
+			"waiting": _filled_waiting(result.waiting, text),
 			"messages": null if run == null or run.messages_to_show == null else text.fill_messages(run.messages_to_show),
 			"offered": engine.offered(),
 			"state": null if world == null else CEWorldSave.write(world, run),
@@ -103,6 +105,10 @@ func _apply(engine: CEEngine, step: Dictionary) -> CEStepResult:
 			return engine.enter_interactable(int(step["interactable"]), str(step.get("instance", "")))
 		"leaveInteractable":
 			return engine.leave_interactable()
+		"startEvent":
+			return engine.start_event(int(step["event"]))
+		"answer":
+			return engine.answer(step.get("input", {}))
 		"play":
 			return engine.play(int(step["action"]), step.get("powers", []))
 		"abandon":
@@ -112,6 +118,17 @@ func _apply(engine: CEEngine, step: Dictionary) -> CEStepResult:
 		"continue":
 			return engine.continue_run()
 	return null
+
+
+## A text question's prompt with the client's variables filled too, like every message in a line.
+static func _filled_waiting(waiting: Variant, text: CEStaticTextVariables) -> Variant:
+	if waiting is Dictionary and (waiting as Dictionary).has("prompt"):
+		var asked: Dictionary = (waiting as Dictionary).duplicate()
+		var prompt: Array[Dictionary] = []
+		prompt.assign(asked["prompt"])
+		asked["prompt"] = text.fill_messages(prompt)
+		return asked
+	return waiting
 
 
 ## The first place where [param actual] differs from [param expected], as

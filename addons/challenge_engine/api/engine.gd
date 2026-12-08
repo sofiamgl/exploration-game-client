@@ -8,13 +8,22 @@
 ## calls the operation. Worlds and runs are kept here, in memory; saving one
 ## to disk is CEWorldSave's business.
 ##
-## World events join when the export carries them.
+## World events: start_event() and answer() for the player's; finish()
+## resolves a run's loot events, and listeners whenever nothing is left to
+## resolve (CEWorldEvents). An event that stops to ask answers done, with
+## what it asks in CEStepResult.waiting; told() hands over what events said.
+##
+## Every operation ends by writing the world and reading it back (the save
+## shape): what the backend does at the end of every request, as a web
+## request reloads the world. It keeps the order of every list as the
+## backend's (by id), which a tie between text overrides depends on.
 class_name CEEngine
 extends RefCounted
 
 var data: CEGameData
 var random: CERandomSource
 var populations: CEPopulations
+var events := CEWorldEvents.new()
 
 var _worlds: Array[CEWorld] = []
 var _current: CEWorld = null
@@ -48,21 +57,21 @@ func new_world() -> CEStepResult:
 	_apply_starting_settings(world)
 	_worlds.append(world)
 	_current = world
-	_apply_pending_challenge()
-	return CEStepResult.done()
+	apply_pending_challenge()
+	return _step(CEStepResult.done())
 
 
 ## Makes the party (a template id) the one the world's runs are played with.
 func select_party(party_id: int) -> CEStepResult:
 	var refused := _setup_refusal()
 	if refused != null:
-		return refused
+		return _step(refused)
 	var template := data.party(party_id)
 	if template == null:
-		return CEStepResult.refused(CERefusal.UNKNOWN_PARTY)
+		return _step(CEStepResult.refused(CERefusal.UNKNOWN_PARTY))
 	var run := _load_run()
 	if _in_progress(run):
-		return CEStepResult.refused(CERefusal.RUN_IN_PROGRESS)
+		return _step(CEStepResult.refused(CERefusal.RUN_IN_PROGRESS))
 	run.set_party_from_template(template)
 	# Selections made before there was a party to weigh them against are only
 	# now answerable: what the new party cannot reach is dropped.
@@ -79,25 +88,25 @@ func select_party(party_id: int) -> CEStepResult:
 			_inject_encounter_context(run, run.challenge)
 			run.refresh_from_world()
 	_save(run)
-	return CEStepResult.done()
+	return _step(CEStepResult.done())
 
 
 ## Selects the challenge (a template id) the next run plays, if it is open to the party.
 func select_challenge(challenge_id: int) -> CEStepResult:
 	var refused := _setup_refusal()
 	if refused != null:
-		return refused
+		return _step(refused)
 	var challenge := data.challenge(challenge_id)
 	if challenge == null:
-		return CEStepResult.refused(CERefusal.UNKNOWN_CHALLENGE)
+		return _step(CEStepResult.refused(CERefusal.UNKNOWN_CHALLENGE))
 	var run := _load_run()
 	if _in_progress(run):
-		return CEStepResult.refused(CERefusal.RUN_IN_PROGRESS)
+		return _step(CEStepResult.refused(CERefusal.RUN_IN_PROGRESS))
 	if not _challenge_available(run, challenge):
-		return CEStepResult.refused(CERefusal.CHALLENGE_UNAVAILABLE)
+		return _step(CEStepResult.refused(CERefusal.CHALLENGE_UNAVAILABLE))
 	_select_challenge(run, challenge)
 	_save(run)
-	return CEStepResult.done()
+	return _step(CEStepResult.done())
 
 
 ## Walks up to an interactable (a template id), or to one instance of a
@@ -107,15 +116,15 @@ func select_challenge(challenge_id: int) -> CEStepResult:
 func enter_interactable(interactable_id: int, instance: String = "") -> CEStepResult:
 	var refused := _setup_refusal()
 	if refused != null:
-		return refused
+		return _step(refused)
 	var template := data.interactable(interactable_id)
 	if template == null:
-		return CEStepResult.refused(CERefusal.UNKNOWN_INTERACTABLE)
+		return _step(CEStepResult.refused(CERefusal.UNKNOWN_INTERACTABLE))
 	var run := _load_run()
 	if _in_progress(run):
-		return CEStepResult.refused(CERefusal.RUN_IN_PROGRESS)
+		return _step(CEStepResult.refused(CERefusal.RUN_IN_PROGRESS))
 	if not _interactable_available(run, template, instance):
-		return CEStepResult.refused(CERefusal.INTERACTABLE_UNAVAILABLE)
+		return _step(CEStepResult.refused(CERefusal.INTERACTABLE_UNAVAILABLE))
 	run.set_interactable(template, instance)
 	var open := _open_interactable_challenges(run)
 	if open.size() == 1:
@@ -124,21 +133,21 @@ func enter_interactable(interactable_id: int, instance: String = "") -> CEStepRe
 		_inject_encounter_context(run, null)
 		run.set_challenge(null)
 	_save(run)
-	return CEStepResult.done()
+	return _step(CEStepResult.done())
 
 
 ## Walks away from the interactable: the run is no longer entered through anything.
 func leave_interactable() -> CEStepResult:
 	var refused := _setup_refusal()
 	if refused != null:
-		return refused
+		return _step(refused)
 	var run := _load_run()
 	if _in_progress(run):
-		return CEStepResult.refused(CERefusal.RUN_IN_PROGRESS)
+		return _step(CEStepResult.refused(CERefusal.RUN_IN_PROGRESS))
 	if run.interactable == null:
-		return CEStepResult.done()
+		return _step(CEStepResult.done())
 	run.set_interactable(null)
-	return CEStepResult.done()
+	return _step(CEStepResult.done())
 
 
 ## Takes an action, with the powers chosen in the interrupt: a list of
@@ -146,60 +155,110 @@ func leave_interactable() -> CEStepResult:
 ## each on offer to that member for this action, one per member.
 func play(action_id: int, powers: Array = []) -> CEStepResult:
 	if _current == null:
-		return CEStepResult.refused(CERefusal.NO_WORLD)
+		return _step(CEStepResult.refused(CERefusal.NO_WORLD))
 	var run := _load_run()
 	if run.challenge == null:
-		return CEStepResult.refused(CERefusal.NO_CHALLENGE)
+		return _step(CEStepResult.refused(CERefusal.NO_CHALLENGE))
 	if run.finished or run.dead or run.completed:
-		return CEStepResult.refused(CERefusal.RUN_OVER)
+		return _step(CEStepResult.refused(CERefusal.RUN_OVER))
 	var action: CEAction = null
 	for active: CEAction in run.active_actions:
 		if active.id == action_id:
 			action = active
 	if action == null:
-		return CEStepResult.refused(CERefusal.ACTION_UNAVAILABLE)
+		return _step(CEStepResult.refused(CERefusal.ACTION_UNAVAILABLE))
 	var chosen: Variant = _chosen_powers(run, action, powers)
 	if chosen == null:
-		return CEStepResult.refused(CERefusal.POWER_NOT_OFFERED)
+		return _step(CEStepResult.refused(CERefusal.POWER_NOT_OFFERED))
 	run.resolve_action(action, chosen)
 	_save(run)
-	return CEStepResult.done()
+	return _step(CEStepResult.done())
 
 
 ## Throws the current run away; the world is untouched.
 func abandon() -> CEStepResult:
 	if _current == null:
-		return CEStepResult.refused(CERefusal.NO_WORLD)
+		return _step(CEStepResult.refused(CERefusal.NO_WORLD))
 	var run := _load_run()
 	if run.forced and not run.finished:
-		return CEStepResult.refused(CERefusal.RUN_FORCED)
+		return _step(CEStepResult.refused(CERefusal.RUN_FORCED))
 	_remove_run(run)
-	return CEStepResult.done()
+	return _step(CEStepResult.done())
 
 
-## Folds a run that has ended into its world. Finishing it again does nothing.
+## Folds a run that has ended into its world, then resolves the world events
+## its loot earned, one after another, and the listeners. Finishing it again
+## folds nothing in, but checks the listeners again, as the backend does.
 func finish() -> CEStepResult:
 	if _current == null:
-		return CEStepResult.refused(CERefusal.NO_WORLD)
+		return _step(CEStepResult.refused(CERefusal.NO_WORLD))
 	var run := _load_run()
 	if not run.finished and not run.dead and not run.completed:
-		return CEStepResult.refused(CERefusal.RUN_NOT_OVER)
+		return _step(CEStepResult.refused(CERefusal.RUN_NOT_OVER))
+	var earned: Array[CEWorldEvent] = []
 	if not run.finished:
+		# Read before finishing: loot gates read the state the run ended in.
+		for loot: CELoot in run.applicable_loot():
+			for id: int in loot.world_events:
+				earned.append(data.world_event(id))
 		run.finish_challenge()
 		_save(run)
-	return CEStepResult.done()
+	var ids: Array[int] = []
+	for event: CEWorldEvent in earned:
+		ids.append(event.id)
+	return _step(_event_step(events.start_queue(self, earned), ids))
+
+
+## Starts a world event (a template id) between runs: one always available,
+## or one the interactable the party is at offers, whose conditions hold.
+## It resolves at once, or stops at the first effect that asks something.
+func start_event(event_id: int) -> CEStepResult:
+	var refused := _setup_refusal()
+	if refused != null:
+		return _step(refused)
+	var event := data.world_event(event_id)
+	if event == null:
+		return _step(CEStepResult.refused(CERefusal.UNKNOWN_EVENT))
+	if is_run_in_progress():
+		return _step(CEStepResult.refused(CERefusal.RUN_IN_PROGRESS))
+	var here := _here()
+	var reachable := event.always_available or (here != null and here.world_events.has(event.id))
+	if not reachable or not events.is_available(self, event):
+		return _step(CEStepResult.refused(CERefusal.EVENT_UNAVAILABLE))
+	return _step(_event_step(events.start_event(self, event, here)))
+
+
+## Answers the world event waiting on the player, and carries on with it:
+## {"text"} for a text, {"partyId"} for the party to lead,
+## {"removeCharacterId"} for who leaves a full party (template ids). An
+## answer that does not do is asked again.
+func answer(input: Dictionary) -> CEStepResult:
+	if _current == null:
+		return _step(CEStepResult.refused(CERefusal.NO_WORLD))
+	if not events.has_event_in_progress():
+		return _step(CEStepResult.refused(CERefusal.NO_EVENT_WAITING))
+	if is_run_in_progress():
+		return _step(CEStepResult.refused(CERefusal.RUN_IN_PROGRESS))
+	return _step(_event_step(events.continue_event(self, input)))
+
+
+## What world events have said since last asked, in order. Taking them clears them.
+func told() -> Array[Dictionary]:
+	if _current == null:
+		return [] as Array[Dictionary]
+	return events.take_messages(_current)
 
 
 ## From a finished run to the next one in the same world (into a challenge a world event left waiting).
 func continue_run() -> CEStepResult:
 	if _current == null:
-		return CEStepResult.refused(CERefusal.NO_WORLD)
+		return _step(CEStepResult.refused(CERefusal.NO_WORLD))
 	var run := _load_run()
 	if not run.finished:
-		return CEStepResult.refused(CERefusal.RUN_NOT_FINISHED)
+		return _step(CEStepResult.refused(CERefusal.RUN_NOT_FINISHED))
 	_remove_run(run)
-	_apply_pending_challenge()
-	return CEStepResult.done()
+	apply_pending_challenge()
+	return _step(CEStepResult.done())
 
 
 ## What the player could do next, by template id: parties and open
@@ -210,7 +269,7 @@ func continue_run() -> CEStepResult:
 ## and for each the powers each member would be offered ([{action,
 ## character, effects}]).
 func offered() -> Dictionary:
-	var result := {"parties": [], "challenges": [], "interactables": [], "instances": [], "interactableChallenges": [], "actions": [], "powers": []}
+	var result := {"parties": [], "challenges": [], "interactables": [], "instances": [], "interactableChallenges": [], "events": [], "interactableEvents": [], "actions": [], "powers": []}
 	if _current == null:
 		return result
 
@@ -249,6 +308,15 @@ func offered() -> Dictionary:
 		through.append(challenge.id)
 	through.sort()
 	result["interactableChallenges"] = through
+
+	var always: Array = []
+	for event: CEWorldEvent in events.always_available_events(self):
+		always.append(event.id)
+	result["events"] = always
+	var offered_here: Array = []
+	for event: CEWorldEvent in events.interactable_events(self, _here()):
+		offered_here.append(event.id)
+	result["interactableEvents"] = offered_here
 
 	var run := _load_run()
 	if run.challenge == null or run.finished or run.dead or run.completed:
@@ -310,17 +378,26 @@ func _apply_starting_settings(world: CEWorld) -> void:
 		}
 
 
-func _apply_pending_challenge() -> void:
+## Enters the challenge a world event left waiting on the world, unless a
+## finished run is in the way. Returns where the player goes: into it when
+## forced ("challenge-runner"), to setup otherwise ("set-game"); "" when
+## nothing was waiting (PlaythroughService::applyPendingChallenge()).
+func apply_pending_challenge() -> String:
 	var run := _load_run()
 	var pending: Variant = _current.pending_challenge
 	if pending == null or run.finished:
-		return
+		return ""
 	_current.pending_challenge = null
 	var trigger: Dictionary = pending
-	_enter_triggered_challenge(int(trigger["challengeId"]), bool(trigger["ignoreGating"]), bool(trigger["forcePlay"]))
+	var through: Variant = trigger.get("interactableId")
+	var entered := _enter_triggered_challenge(int(trigger["challengeId"]), ChallengeEngine.NONE if through == null else int(through), bool(trigger["ignoreGating"]), bool(trigger["forcePlay"]))
+	return "challenge-runner" if entered and bool(trigger["forcePlay"]) else "set-game"
 
 
-func _enter_triggered_challenge(challenge_id: int, ignore_gating: bool, force_play: bool) -> bool:
+## Selects a challenge a world event asked for, entered through the
+## interactable named (when it is reachable, or gating is ignored); the
+## finished run, if any, is cleared away first.
+func _enter_triggered_challenge(challenge_id: int, interactable_id: int, ignore_gating: bool, force_play: bool) -> bool:
 	var run := _load_run()
 	if _in_progress(run):
 		return false
@@ -330,12 +407,73 @@ func _enter_triggered_challenge(challenge_id: int, ignore_gating: bool, force_pl
 	if run.finished:
 		_remove_run(run)
 		run = _load_run()
+	var through := data.interactable(interactable_id)
+	if through != null and (ignore_gating or _interactable_available(run, through, "")):
+		run.set_interactable(through)
+	else:
+		run.set_interactable(null)
 	if not ignore_gating and not _challenge_available(run, challenge):
 		return false
 	_select_challenge(run, challenge)
 	run.forced = force_play
 	_save(run)
 	return true
+
+
+## Puts [param messages] first among those the current run opens with.
+func open_run_with_messages(messages: Array[Dictionary]) -> void:
+	if messages.is_empty():
+		return
+	var run := _load_run()
+	var all: Array[Dictionary] = messages.duplicate()
+	if run.messages_to_show != null:
+		all.append_array(run.messages_to_show)
+	run.messages_to_show = all
+	_save(run)
+
+
+## Copies the world into the current run while it has not started (a world
+## event may have changed its party, or its interactable).
+func refresh_unstarted_run() -> void:
+	var run := current_run()
+	if run == null or run.started or run.finished:
+		return
+	if run.challenge != null:
+		_inject_encounter_context(run, run.challenge)
+	run.refresh_from_world()
+
+
+func is_run_in_progress() -> bool:
+	var run := current_run()
+	return run != null and run.started and not run.finished
+
+
+## The interactable the player is at: the current run's.
+func _here() -> CEInteractable:
+	var run := current_run()
+	return null if run == null else run.interactable
+
+
+## An event's result as a step: done (and what it asks, if it stopped to
+## ask), or refused when an effect could not apply (or cannot in this port).
+func _event_step(result: CEWorldEvents.Result, earned: Array[int] = []) -> CEStepResult:
+	if result.is_rejected():
+		return CEStepResult.refused(CERefusal.EVENT_UNSUPPORTED if result.unsupported else CERefusal.EVENT_REJECTED)
+	var step := CEStepResult.done()
+	step.world_events = earned
+	if result.needs_answer():
+		var effect := events.waiting_effect(self)
+		var asked := {"event": events.current_event(self).id, "effect": effect.id, "type": result.input_type}
+		asked.merge(result.data)
+		step.waiting = asked
+	return step
+
+
+## Ends an operation: the world written and read back, as the backend reloads it.
+func _step(result: CEStepResult) -> CEStepResult:
+	if _current != null:
+		CEWorldSave.restore(_current, CEWorldSave.write(_current, null))
+	return result
 
 
 ## What the interactable the current run is entered through says as the

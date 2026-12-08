@@ -26,14 +26,36 @@ func test_it_reads_every_kind_of_entity() -> void:
 	assert_eq(data.game.slug, "fixture")
 	assert_eq(data.game.base_stat_effect, 2)
 	assert_eq(data.stats.size(), 5)
-	assert_eq(data.tags.size(), 5)
+	assert_eq(data.tags.size(), 6)
 	assert_eq(data.action_types.size(), 1)
 	assert_eq(data.special_powers.size(), 2)
-	assert_eq(data.characters.size(), 2)
-	assert_eq(data.parties.size(), 1)
+	assert_eq(data.characters.size(), 3)
+	assert_eq(data.parties.size(), 2)
 	assert_eq(data.challenges.size(), 2)
 	assert_eq(data.interactables.size(), 4)
 	assert_eq(data.places.size(), 1)
+	assert_eq(data.world_events.size(), 12)
+
+
+func test_world_events_and_their_effects() -> void:
+	var data := _load()
+	var name_leader := data.world_event(200)
+	assert_eq(name_leader.slug, "name_leader")
+	assert_true(name_leader.always_available)
+	assert_eq(name_leader.effects.size(), 2)
+	var ask := name_leader.effects[0]
+	assert_eq(ask.type, CEWorldEffect.SET_TEXT)
+	assert_eq(ask.mode, CEWorldEffect.MODE_INPUT)
+	assert_eq(ask.max_length, 12)
+	assert_eq(data.world_event(208).listen_mode, CEWorldEvent.LISTEN_ONCE)
+	assert_eq(data.interactable(90).world_events, [204, 205, 206] as Array[int], "the hermit's, in the order offered")
+	assert_eq(data.challenge(65).victory_loot.world_events, [207] as Array[int], "the bargain's spoils")
+	var dismissal := data.world_event(211).effects[2]
+	assert_eq(dismissal.target_reach, "here")
+	assert_eq(dismissal.effective_reach(), CEWorldEffect.REACH_HERE)
+	assert_eq(dismissal.interactable_active, false)
+	assert_eq(data.world_event(201).effects[1].effective_reach(), CEWorldEffect.REACH_THIS, "no interactable named: the current one only")
+	assert_eq(CEWorldEvents.clean("  Ana   {the} [b]Bold "), "Ana the bBold")
 
 
 func test_interactables_and_places() -> void:
@@ -89,7 +111,7 @@ func test_empty_values_keep_their_meaning() -> void:
 	assert_eq(data.stat(1).minimum, 0)
 	assert_eq(data.tag(12).slug, "", "a challenge tag without a slug")
 	assert_eq(data.tag(12).scope_challenge, 60)
-	assert_eq(data.party(50).max_members, 4)
+	assert_eq(data.party(50).max_members, 2)
 	assert_null(data.obstacle(70).prerequisite, "no activation condition")
 	assert_eq(data.obstacle(70).random_chance_activation_condition, 30)
 

@@ -1,5 +1,5 @@
 {
-    "formatVersion": 3,
+    "formatVersion": 4,
     "rulesVersion": 1,
     "exportedAt": "2026-12-02T12:00:00Z",
     "game": {
@@ -147,6 +147,14 @@
             "slug": "shelter",
             "type": 1,
             "scopeChallenge": null
+        },
+        {
+            "id": 15,
+            "name": "Summit",
+            "displayName": "Summit",
+            "slug": "summit",
+            "type": 3,
+            "scopeChallenge": null
         }
     ],
     "actionTypes": [
@@ -280,6 +288,23 @@
             "specialPowers": [],
             "equippedPowers": [],
             "resourceTags": []
+        },
+        {
+            "id": 42,
+            "name": "Cass",
+            "slug": "cass",
+            "textKeys": [],
+            "stats": [
+                {
+                    "stat": 1,
+                    "effect": 2,
+                    "override": false,
+                    "restoreToBase": false
+                }
+            ],
+            "specialPowers": [],
+            "equippedPowers": [],
+            "resourceTags": []
         }
     ],
     "parties": [
@@ -301,7 +326,19 @@
                 }
             ],
             "startingLocation": 10,
-            "maxMembers": 4
+            "maxMembers": 2
+        },
+        {
+            "id": 51,
+            "name": "Party 51",
+            "slug": "scouts",
+            "members": [
+                42
+            ],
+            "resourceTags": [],
+            "partyStats": [],
+            "startingLocation": 10,
+            "maxMembers": null
         }
     ],
     "challenges": [
@@ -611,7 +648,8 @@
                 "grantedTags": [
                     13
                 ],
-                "removedTags": []
+                "removedTags": [],
+                "worldEvents": []
             },
             "defeatLoot": null
         },
@@ -686,7 +724,17 @@
                 "turnLimit": null,
                 "turnLimitOutcome": "defeat"
             },
-            "victoryLoot": null,
+            "victoryLoot": {
+                "id": 81,
+                "name": "Bargain",
+                "prerequisite": null,
+                "statEffects": [],
+                "grantedTags": [],
+                "removedTags": [],
+                "worldEvents": [
+                    207
+                ]
+            },
             "defeatLoot": null
         }
     ],
@@ -747,7 +795,12 @@
             ],
             "currentLocation": 10,
             "active": true,
-            "prerequisite": null
+            "prerequisite": null,
+            "worldEvents": [
+                204,
+                205,
+                206
+            ]
         },
         {
             "id": 91,
@@ -779,7 +832,12 @@
                 "matchAll": false,
                 "statsLower": [],
                 "lowerAll": false
-            }
+            },
+            "worldEvents": [
+                209,
+                210,
+                211
+            ]
         },
         {
             "id": 92,
@@ -795,7 +853,8 @@
             "stats": [],
             "currentLocation": null,
             "active": false,
-            "prerequisite": null
+            "prerequisite": null,
+            "worldEvents": []
         },
         {
             "id": 93,
@@ -816,7 +875,8 @@
             "stats": [],
             "currentLocation": null,
             "active": true,
-            "prerequisite": null
+            "prerequisite": null,
+            "worldEvents": []
         }
     ],
     "places": [
@@ -858,6 +918,499 @@
                     "count": 2,
                     "mode": "resets",
                     "position": 0
+                }
+            ]
+        }
+    ],
+    "worldEvents": [
+        {
+            "id": 200,
+            "name": "Name the leader",
+            "slug": "name_leader",
+            "prerequisite": null,
+            "alwaysAvailable": true,
+            "listenMode": 0,
+            "effects": [
+                {
+                    "id": 300,
+                    "type": "set_text",
+                    "displayPriority": 0,
+                    "prerequisite": null,
+                    "message": {
+                        "id": 160,
+                        "text": "What do they call you, {c.ana.title}?",
+                        "meta": [],
+                        "variants": []
+                    },
+                    "targetCharacter": 40,
+                    "textKey": "name",
+                    "mode": "input",
+                    "fixedValue": null,
+                    "maxLength": 12
+                },
+                {
+                    "id": 301,
+                    "type": "message",
+                    "displayPriority": 1,
+                    "prerequisite": null,
+                    "message": {
+                        "id": 161,
+                        "text": "{c.ana} it is.",
+                        "meta": [],
+                        "variants": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": 201,
+            "name": "Rest at camp",
+            "slug": "camp",
+            "prerequisite": null,
+            "alwaysAvailable": true,
+            "listenMode": 0,
+            "effects": [
+                {
+                    "id": 302,
+                    "type": "stat_effect",
+                    "displayPriority": 0,
+                    "prerequisite": null,
+                    "message": {
+                        "id": 162,
+                        "text": "The fire crackles. Day {s.day}.",
+                        "meta": [],
+                        "variants": []
+                    },
+                    "statEffects": [
+                        {
+                            "stat": 1,
+                            "effect": 1,
+                            "override": false,
+                            "restoreToBase": false
+                        },
+                        {
+                            "stat": 3,
+                            "effect": 1,
+                            "override": false,
+                            "restoreToBase": false
+                        }
+                    ],
+                    "targetParty": null,
+                    "targetCharacter": null,
+                    "targetInteractable": null,
+                    "targetCurrentInteractable": false,
+                    "targetReach": null
+                },
+                {
+                    "id": 303,
+                    "type": "reset_population",
+                    "displayPriority": 1,
+                    "prerequisite": null,
+                    "message": null,
+                    "targetPlace": null,
+                    "targetCurrentPlace": true
+                }
+            ]
+        },
+        {
+            "id": 202,
+            "name": "Climb to the summit",
+            "slug": "to_summit",
+            "prerequisite": {
+                "requiredTags": [
+                    13
+                ],
+                "requireAll": false,
+                "excludedTags": [],
+                "excludeIfAll": false,
+                "matchStats": [],
+                "matchAll": false,
+                "statsLower": [],
+                "lowerAll": false
+            },
+            "alwaysAvailable": true,
+            "listenMode": 0,
+            "effects": [
+                {
+                    "id": 304,
+                    "type": "tag_change",
+                    "displayPriority": 0,
+                    "prerequisite": null,
+                    "message": {
+                        "id": 163,
+                        "text": "The wind drops at the top.",
+                        "meta": [],
+                        "variants": []
+                    },
+                    "grantedTags": [
+                        15
+                    ],
+                    "removedTags": [],
+                    "targetParty": null,
+                    "targetCharacter": null,
+                    "interactableActive": null,
+                    "targetInteractable": null,
+                    "targetCurrentInteractable": false,
+                    "targetReach": null
+                }
+            ]
+        },
+        {
+            "id": 203,
+            "name": "Broken",
+            "slug": "broken",
+            "prerequisite": null,
+            "alwaysAvailable": true,
+            "listenMode": 0,
+            "effects": [
+                {
+                    "id": 305,
+                    "type": "stat_effect",
+                    "displayPriority": 0,
+                    "prerequisite": null,
+                    "message": null,
+                    "statEffects": [
+                        {
+                            "stat": 3,
+                            "effect": 5,
+                            "override": false,
+                            "restoreToBase": false
+                        }
+                    ],
+                    "targetParty": null,
+                    "targetCharacter": null,
+                    "targetInteractable": null,
+                    "targetCurrentInteractable": false,
+                    "targetReach": null
+                },
+                {
+                    "id": 306,
+                    "type": "set_text",
+                    "displayPriority": 1,
+                    "prerequisite": null,
+                    "message": null,
+                    "targetCharacter": null,
+                    "textKey": "name",
+                    "mode": "fixed",
+                    "fixedValue": "nobody",
+                    "maxLength": 30
+                }
+            ]
+        },
+        {
+            "id": 204,
+            "name": "Hire Cass",
+            "slug": "hire_cass",
+            "prerequisite": null,
+            "alwaysAvailable": false,
+            "listenMode": 0,
+            "effects": [
+                {
+                    "id": 307,
+                    "type": "add_party_member",
+                    "displayPriority": 0,
+                    "prerequisite": null,
+                    "message": {
+                        "id": 164,
+                        "text": "{c.cass} joins {p.name}.",
+                        "meta": [],
+                        "variants": []
+                    },
+                    "targetParty": null,
+                    "characters": [
+                        42
+                    ],
+                    "overCapacityBehaviour": 0
+                },
+                {
+                    "id": 308,
+                    "type": "set_text",
+                    "displayPriority": 1,
+                    "prerequisite": null,
+                    "message": null,
+                    "targetCharacter": 42,
+                    "textKey": "title",
+                    "mode": "fixed",
+                    "fixedValue": "the Hired",
+                    "maxLength": 30
+                }
+            ]
+        },
+        {
+            "id": 205,
+            "name": "Choose who leads",
+            "slug": "choose_lead",
+            "prerequisite": null,
+            "alwaysAvailable": false,
+            "listenMode": 0,
+            "effects": [
+                {
+                    "id": 309,
+                    "type": "set_active_party",
+                    "displayPriority": 0,
+                    "prerequisite": {
+                        "requiredTags": [],
+                        "requireAll": false,
+                        "excludedTags": [
+                            15
+                        ],
+                        "excludeIfAll": false,
+                        "matchStats": [],
+                        "matchAll": false,
+                        "statsLower": [],
+                        "lowerAll": false
+                    },
+                    "message": null,
+                    "candidateParties": [
+                        50,
+                        51
+                    ],
+                    "forceSelection": false
+                }
+            ]
+        },
+        {
+            "id": 206,
+            "name": "Ask for a guide",
+            "slug": "ask_guide",
+            "prerequisite": null,
+            "alwaysAvailable": false,
+            "listenMode": 0,
+            "effects": [
+                {
+                    "id": 310,
+                    "type": "trigger_challenge",
+                    "displayPriority": 0,
+                    "prerequisite": null,
+                    "message": {
+                        "id": 165,
+                        "text": "He points at the pass.",
+                        "meta": [],
+                        "variants": []
+                    },
+                    "challenge": 60,
+                    "interactable": 90,
+                    "ignoreGating": true,
+                    "forcePlay": false
+                }
+            ]
+        },
+        {
+            "id": 207,
+            "name": "Spoils",
+            "slug": "spoils",
+            "prerequisite": null,
+            "alwaysAvailable": false,
+            "listenMode": 0,
+            "effects": [
+                {
+                    "id": 311,
+                    "type": "stat_effect",
+                    "displayPriority": 0,
+                    "prerequisite": null,
+                    "message": {
+                        "id": 166,
+                        "text": "The hermit softens.",
+                        "meta": [],
+                        "variants": []
+                    },
+                    "statEffects": [
+                        {
+                            "stat": 5,
+                            "effect": 2,
+                            "override": false,
+                            "restoreToBase": false
+                        }
+                    ],
+                    "targetParty": null,
+                    "targetCharacter": null,
+                    "targetInteractable": null,
+                    "targetCurrentInteractable": true,
+                    "targetReach": null
+                },
+                {
+                    "id": 312,
+                    "type": "add_special_power",
+                    "displayPriority": 1,
+                    "prerequisite": null,
+                    "message": null,
+                    "characters": [
+                        41
+                    ],
+                    "power": 30,
+                    "autoEquip": true
+                }
+            ]
+        },
+        {
+            "id": 208,
+            "name": "Word spreads",
+            "slug": "word_spreads",
+            "prerequisite": {
+                "requiredTags": [
+                    13
+                ],
+                "requireAll": false,
+                "excludedTags": [],
+                "excludeIfAll": false,
+                "matchStats": [],
+                "matchAll": false,
+                "statsLower": [],
+                "lowerAll": false
+            },
+            "alwaysAvailable": false,
+            "listenMode": 1,
+            "effects": [
+                {
+                    "id": 313,
+                    "type": "message",
+                    "displayPriority": 0,
+                    "prerequisite": null,
+                    "message": {
+                        "id": 167,
+                        "text": "Word spreads that you crossed the pass.",
+                        "meta": [],
+                        "variants": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": 209,
+            "name": "Reorganise",
+            "slug": "reorganise",
+            "prerequisite": null,
+            "alwaysAvailable": false,
+            "listenMode": 0,
+            "effects": [
+                {
+                    "id": 314,
+                    "type": "party_roster",
+                    "displayPriority": 0,
+                    "prerequisite": null,
+                    "message": null,
+                    "parties": [
+                        50,
+                        51
+                    ],
+                    "poolSource": 1,
+                    "poolParty": 51,
+                    "poolCharacters": [
+                        42
+                    ],
+                    "allowRebalance": true,
+                    "minMembers": 1,
+                    "maxMembers": 3,
+                    "lockedPlacements": [
+                        {
+                            "character": 40,
+                            "party": 50
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": 210,
+            "name": "Gear up",
+            "slug": "gear_up",
+            "prerequisite": null,
+            "alwaysAvailable": false,
+            "listenMode": 0,
+            "effects": [
+                {
+                    "id": 315,
+                    "type": "equip_manager",
+                    "displayPriority": 0,
+                    "prerequisite": null,
+                    "message": null,
+                    "targetParty": 50,
+                    "characterPool": [
+                        40
+                    ],
+                    "slots": [
+                        4
+                    ],
+                    "powerPoolSource": 1,
+                    "maxChanges": 2
+                }
+            ]
+        },
+        {
+            "id": 211,
+            "name": "Dismiss Cass",
+            "slug": "dismiss_cass",
+            "prerequisite": null,
+            "alwaysAvailable": false,
+            "listenMode": 0,
+            "effects": [
+                {
+                    "id": 316,
+                    "type": "remove_party_member",
+                    "displayPriority": 0,
+                    "prerequisite": null,
+                    "message": null,
+                    "targetParty": 50,
+                    "characters": [
+                        42
+                    ]
+                },
+                {
+                    "id": 317,
+                    "type": "remove_special_power",
+                    "displayPriority": 1,
+                    "prerequisite": null,
+                    "message": null,
+                    "characters": [
+                        42
+                    ],
+                    "power": 32
+                },
+                {
+                    "id": 318,
+                    "type": "tag_change",
+                    "displayPriority": 2,
+                    "prerequisite": null,
+                    "message": null,
+                    "grantedTags": [],
+                    "removedTags": [
+                        11
+                    ],
+                    "targetParty": 50,
+                    "targetCharacter": 40,
+                    "interactableActive": false,
+                    "targetInteractable": 93,
+                    "targetCurrentInteractable": false,
+                    "targetReach": "here"
+                },
+                {
+                    "id": 319,
+                    "type": "reset_population",
+                    "displayPriority": 3,
+                    "prerequisite": null,
+                    "message": null,
+                    "targetPlace": 95,
+                    "targetCurrentPlace": false
+                },
+                {
+                    "id": 320,
+                    "type": "stat_effect",
+                    "displayPriority": 4,
+                    "prerequisite": null,
+                    "message": null,
+                    "statEffects": [
+                        {
+                            "stat": 2,
+                            "effect": -1,
+                            "override": false,
+                            "restoreToBase": false
+                        }
+                    ],
+                    "targetParty": 50,
+                    "targetCharacter": 40,
+                    "targetInteractable": null,
+                    "targetCurrentInteractable": false,
+                    "targetReach": null
                 }
             ]
         }

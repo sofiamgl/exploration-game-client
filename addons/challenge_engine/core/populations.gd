@@ -52,6 +52,15 @@ func instances_at(location: int, world: CEWorld) -> Array[Dictionary]:
 	return found
 
 
+## The keys of an interactable's instances: all of them, or those standing at [param at].
+func keys_of(template: CEInteractable, world: CEWorld, at: int = ChallengeEngine.NONE) -> Array[String]:
+	var keys: Array[String] = []
+	for instance: Dictionary in _instances(world):
+		if instance["interactable"] == template and (at == ChallengeEngine.NONE or location_of(instance["state"], instance["population"]) == at):
+			keys.append(str(instance["key"]))
+	return keys
+
+
 func _instances(world: CEWorld) -> Array[Dictionary]:
 	var instances: Array[Dictionary] = []
 	for line: CEPlace.Population in _all:

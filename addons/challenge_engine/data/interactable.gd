@@ -26,6 +26,8 @@ var current_location: int
 var active: bool
 ## Whether the party may walk up to it at all.
 var prerequisite: CEPrerequisite
+## World events the player may start while at it, in the order offered.
+var world_events: Array[int]
 
 
 static func from_dict(d: Dictionary) -> CEInteractable:
@@ -42,4 +44,5 @@ static func from_dict(d: Dictionary) -> CEInteractable:
 	i.current_location = CEJson.to_int(d["currentLocation"])
 	i.active = d["active"]
 	i.prerequisite = CEPrerequisite.gate(d["prerequisite"])
+	i.world_events = CEJson.ids(d["worldEvents"])
 	return i

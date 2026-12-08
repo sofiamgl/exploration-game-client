@@ -96,6 +96,15 @@ func get_or_create_interactable_state(template: CEInteractable, key: String = ""
 	return made
 
 
+## Drops the world's state of an interactable (or instance), so it reads its template again.
+func forget_interactable_state(template: CEInteractable, key: String = "") -> bool:
+	var own := _find_interactable_state(template, key)
+	if own == null:
+		return false
+	interactables.erase(own)
+	return true
+
+
 func _find_interactable_state(template: CEInteractable, key: String) -> CEInteractableState:
 	for state: CEInteractableState in interactables:
 		if state.interactable == template and state.instance_key == key:

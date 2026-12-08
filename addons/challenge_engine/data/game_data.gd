@@ -16,6 +16,7 @@ var parties: Array[CEParty]
 var challenges: Array[CEChallenge]
 var interactables: Array[CEInteractable]
 var places: Array[CEPlace]
+var world_events: Array[CEWorldEvent]
 
 var _stats: Dictionary[int, CEStat] = {}
 var _tags: Dictionary[int, CETag] = {}
@@ -29,6 +30,7 @@ var _actions: Dictionary[int, CEAction] = {}
 var _obstacles: Dictionary[int, CEObstacle] = {}
 var _interactables: Dictionary[int, CEInteractable] = {}
 var _places: Dictionary[int, CEPlace] = {}
+var _world_events: Dictionary[int, CEWorldEvent] = {}
 
 
 func stat(id: int) -> CEStat:
@@ -79,6 +81,10 @@ func place(id: int) -> CEPlace:
 	return _places.get(id)
 
 
+func world_event(id: int) -> CEWorldEvent:
+	return _world_events.get(id)
+
+
 ## The place of a location tag, or null when the location has none.
 func place_of(location: int) -> CEPlace:
 	for found: CEPlace in places:
@@ -100,6 +106,7 @@ func index() -> PackedStringArray:
 	_index(challenges, _challenges, "challenge", problems)
 	_index(interactables, _interactables, "interactable", problems)
 	_index(places, _places, "place", problems)
+	_index(world_events, _world_events, "world event", problems)
 	for power in special_powers:
 		_index(power.effects, _power_effects, "power effect", problems)
 	for challenge_data in challenges:

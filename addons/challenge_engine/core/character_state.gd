@@ -122,3 +122,67 @@ func _equip(power_id: int, data: CEGameData) -> void:
 		var current := CEStatValue.find(current_status, passive.stat)
 		if current != null:
 			current.apply(passive.effect)
+
+
+# --- Powers, as world events change them ----------------------------------------
+
+func add_available_power(power_id: int) -> void:
+	_add_available(power_id)
+
+
+func add_innate_power(power_id: int) -> void:
+	if not innate_powers.has(power_id):
+		innate_powers.append(power_id)
+
+
+func remove_available_power(power_id: int) -> void:
+	available_powers.erase(power_id)
+
+
+func remove_innate_power(power_id: int) -> void:
+	innate_powers.erase(power_id)
+
+
+## Takes it off, withdrawing its passive effects.
+func remove_equipped_power(power_id: int, data: CEGameData) -> void:
+	if not equipped_powers.has(power_id):
+		return
+	equipped_powers.erase(power_id)
+	for passive: CEStatEffect in data.special_power(power_id).passive_effects:
+		var current := CEStatValue.find(current_status, passive.stat)
+		if current != null:
+			current.apply(-passive.effect)
+
+
+## Whether a slot is free for it: a slotless power always fits; otherwise
+## fewer of the slot's powers are worn than the character's value for it.
+func can_equip(power_id: int, data: CEGameData) -> bool:
+	var slot := data.special_power(power_id).equipment_slot
+	if slot == ChallengeEngine.NONE:
+		return true
+	var slots := CEStatValue.find(current_status, slot)
+	if slots == null:
+		return false
+	var worn := 0
+	for worn_id: int in equipped_powers:
+		if data.special_power(worn_id).equipment_slot == slot:
+			worn += 1
+	return worn < slots.value
+
+
+## Wears one of its available powers, if a slot allows it.
+func equip_special_power(power_id: int, data: CEGameData) -> void:
+	if available_powers.has(power_id) and can_equip(power_id, data):
+		_equip(power_id, data)
+		available_powers.erase(power_id)
+
+
+## Gives this world's value for a text key (never slug).
+func set_text_key(key: String, value: String) -> void:
+	for row: CEKeyValue in text_keys.duplicate():
+		if row.key == key:
+			text_keys.erase(row)
+	var made := CEKeyValue.new()
+	made.key = key
+	made.value = value
+	text_keys.append(made)

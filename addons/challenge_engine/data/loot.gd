@@ -8,6 +8,8 @@ var prerequisite: CEPrerequisite
 var stat_effects: Array[CEStatEffect]
 var granted_tags: Array[int]
 var removed_tags: Array[int]
+## Queued, in this order, once the run is finished.
+var world_events: Array[int]
 
 
 ## Null when there is none (or it is empty: the engine never applies those).
@@ -22,4 +24,5 @@ static func from_value(value: Variant) -> CELoot:
 	l.stat_effects = CEStatEffect.list(d["statEffects"])
 	l.granted_tags = CEJson.ids(d["grantedTags"])
 	l.removed_tags = CEJson.ids(d["removedTags"])
+	l.world_events = CEJson.ids(d["worldEvents"])
 	return l

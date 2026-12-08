@@ -79,6 +79,10 @@ static func load_dict(d: Dictionary) -> Result:
 	for row: Dictionary in d["places"]:
 		places.append(CEPlace.from_dict(row))
 	data.places = places
+	var world_events: Array[CEWorldEvent] = []
+	for row: Dictionary in d["worldEvents"]:
+		world_events.append(CEWorldEvent.from_dict(row))
+	data.world_events = world_events
 
 	var result := Result.new()
 	result.errors = data.index()
@@ -144,13 +148,40 @@ class _References:
 			_stat_effects(interactable.stats, where)
 			_ref(_data.tag(interactable.current_location), interactable.current_location, "tag", where)
 			_prerequisite(interactable.prerequisite, where)
+			for id in interactable.world_events:
+				_ref(_data.world_event(id), id, "world event", where)
 		for place in _data.places:
 			var where := "Place %d" % place.id
 			_ref(_data.tag(place.tag), place.tag, "tag", where)
 			_message(place.description, where)
 			for line in place.populations:
 				_ref(_data.interactable(line.interactable), line.interactable, "interactable", where)
+		for event in _data.world_events:
+			_world_event(event)
 		return _errors
+
+	func _world_event(event: CEWorldEvent) -> void:
+		var where := "World event %d" % event.id
+		_prerequisite(event.prerequisite, where)
+		for effect in event.effects:
+			var effect_where := "World effect %d" % effect.id
+			_prerequisite(effect.prerequisite, effect_where)
+			_message(effect.message, effect_where)
+			for id in [effect.target_party, effect.pool_party] + effect.candidate_parties + effect.parties:
+				_ref(_data.party(id), id, "party", effect_where)
+			for id in [effect.target_character] + effect.characters + effect.pool_characters + effect.character_pool:
+				_ref(_data.character(id), id, "character", effect_where)
+			for lock in effect.locked_placements:
+				_ref(_data.character(lock["character"]), lock["character"], "character", effect_where)
+				_ref(_data.party(lock["party"]), lock["party"], "party", effect_where)
+			_ref(_data.special_power(effect.power), effect.power, "special power", effect_where)
+			_stats(effect.slots, effect_where)
+			_ref(_data.challenge(effect.challenge), effect.challenge, "challenge", effect_where)
+			for id in [effect.interactable, effect.target_interactable]:
+				_ref(_data.interactable(id), id, "interactable", effect_where)
+			_tags(effect.granted_tags + effect.removed_tags, effect_where)
+			_stat_effects(effect.stat_effects, effect_where)
+			_ref(_data.place(effect.target_place), effect.target_place, "place", effect_where)
 
 	func _challenge(challenge: CEChallenge) -> void:
 		var where := "Challenge %d" % challenge.id
@@ -196,6 +227,8 @@ class _References:
 				_prerequisite(bundle.prerequisite, "Loot %d" % bundle.id)
 				_stat_effects(bundle.stat_effects, "Loot %d" % bundle.id)
 				_tags(bundle.granted_tags + bundle.removed_tags, "Loot %d" % bundle.id)
+				for id in bundle.world_events:
+					_ref(_data.world_event(id), id, "world event", "Loot %d" % bundle.id)
 
 	func _message(message: CEMessage, where: String) -> void:
 		if message == null:

@@ -9,6 +9,61 @@ class_name CEWorldSave
 extends RefCounted
 
 
+## Puts [param world] back as [param save] describes it (the backend's
+## WorldSaveReader): its states are replaced, so whatever holds the world
+## keeps holding it. Fields are set directly: equipping a power again would
+## apply its passive effects twice. The run is not part of it.
+static func restore(world: CEWorld, save: Dictionary) -> void:
+	var data := world.data
+	var characters := {}
+	for row: Dictionary in save["characters"]:
+		var state := CECharacterState.new()
+		state.character = data.character(int(row["character"]))
+		state.current_status = _values(row["stats"])
+		state.available_powers = CEJson.ids(row["availablePowers"])
+		state.equipped_powers = CEJson.ids(row["equippedPowers"])
+		state.innate_powers = CEJson.ids(row["innatePowers"])
+		state.resource_tags = CEJson.ids(row["resourceTags"])
+		state.text_keys = CEKeyValue.list(row["textKeys"])
+		characters[state.character.id] = state
+	var parties := {}
+	for row: Dictionary in save["parties"]:
+		var state := CEPartyState.new()
+		state.party = data.party(int(row["party"]))
+		for id: Variant in row["members"]:
+			state.members.append(characters[int(id)])
+		state.resource_tags = CEJson.ids(row["resourceTags"])
+		state.location = CEJson.to_int(row["location"])
+		state.party_stats = _values(row["stats"])
+		parties[state.party.id] = state
+	var interactables: Array[CEInteractableState] = []
+	for row: Dictionary in save["interactables"]:
+		var state := CEInteractableState.new()
+		state.interactable = data.interactable(int(row["interactable"]))
+		state.instance_key = str(row["instanceKey"])
+		state.active = row["active"]
+		state.current_location = CEJson.to_int(row["location"])
+		state.tags = CEJson.ids(row["tags"])
+		state.stats = _values(row["stats"])
+		interactables.append(state)
+
+	world.characters.assign(characters.values())
+	world.parties.assign(parties.values())
+	world.interactables = interactables
+	world.active_party = null if save["activeParty"] == null else parties[int(save["activeParty"])]
+	world.pending_challenge = save["pendingChallenge"]
+	world.story_tags = CEJson.ids(save["storyTags"])
+	world.world_stats = _values(save["worldStats"])
+	world.latched_listeners = CEJson.ids(save["latchedListeners"])
+
+
+static func _values(rows: Array) -> Array[CEStatValue]:
+	var values: Array[CEStatValue] = []
+	for row: Dictionary in rows:
+		values.append(CEStatValue.of(int(row["stat"]), int(row["value"])))
+	return values
+
+
 static func write(world: CEWorld, run: CEPlaythrough) -> Dictionary:
 	var parties: Array = []
 	for party: CEPartyState in world.parties:

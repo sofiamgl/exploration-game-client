@@ -4,7 +4,7 @@ extends RefCounted
 ## constants every part shares. See docs/ARCHITECTURE.md.
 
 ## The export format this port reads (the backend's GameExporter::FORMAT_VERSION).
-const FORMAT_VERSION := 3
+const FORMAT_VERSION := 4
 
 ## The engine behaviour this port implements (GameExporter::RULES_VERSION).
 const RULES_VERSION := 1
