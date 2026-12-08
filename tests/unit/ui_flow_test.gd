@@ -113,11 +113,20 @@ func _main() -> Node:
 	return main
 
 
-func test_the_entry_scene_opens_on_the_default_stage() -> void:
+func test_the_entry_scene_plays_the_example_game_on_its_sample_stage() -> void:
 	var main := _main()
 	var screen: GameScreen = main.call("current_screen")
 	assert_true(screen is ChallengeStage)
-	assert_eq(screen.scene_file_path, STAGE, "the example has no stage of its own")
+	assert_eq(screen.scene_file_path, "res://examples/challenges/pass.tscn")
+	main.free()
+
+
+func test_a_game_looks_for_its_stages_in_its_own_folder() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	main.set("game_file", FIXTURE)
+	main.set("stages", ChallengeStage.GAME_STAGES)
+	(Engine.get_main_loop() as SceneTree).root.add_child(main)
+	assert_eq((main.call("current_screen") as GameScreen).scene_file_path, STAGE, "game/challenges has no pass.tscn")
 	main.free()
 
 

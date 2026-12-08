@@ -40,7 +40,7 @@ docker compose exec php bin/console app:game:export --game=pallet-episode --out=
 It prints two lists:
 
 * **Warnings** (`[WARNING]`) never stop the export. Most say a slug is missing where nothing hangs off it yet (story and challenge-type tags), or that the game uses something the export does not carry yet (see step 7).
-* **Problems** (`[ERROR] … cannot be exported yet`) do. Nearly always it is missing slugs: the client binds scenes and art by slug, so challenges, stats, characters, parties, location tags and resource tags need one.
+* **Problems** (`[ERROR] … cannot be exported yet`) do. Nearly always it is missing slugs: the client binds scenes and art by slug, so challenges (and their actions and obstacles), stats, characters, parties, location tags and resource tags need one.
 
 If it ends with `[OK] Exported …`, skip to step 5.
 
@@ -55,7 +55,7 @@ docker compose exec php bin/console app:game:fill-slugs --game=pallet-episode --
 docker compose exec php bin/console app:game:fill-slugs --game=pallet-episode
 ```
 
-It only fills **empty** slugs, made from the name the way the admin would make them (`Oak's Lab` → `oak_s_lab`). A slug already set is never changed. To pick a slug yourself, edit the entity in the admin instead (before or after; both work).
+It only fills **empty** slugs, made from the name the way the admin would make them (`Oak's Lab` → `oak_s_lab`). A slug already set is never changed. Actions and obstacles only need a slug unique within their challenge, so two challenges can both have a `rest`. A name with a variable in it makes an odd slug (`{c.rival.name}'s taunts` → `c_rival_name_s_taunts`), which is worth renaming in the admin. To pick a slug yourself, edit the entity in the admin instead (before or after; both work).
 
 Then run step 3 again: it should end with `[OK]`.
 
@@ -68,7 +68,7 @@ docker compose exec php bin/console app:game:export --game=pallet-episode --out=
 The backend folder is mounted into the container, so this writes `~/repos/exploration-game-backend/var/game.json` (`var/` is ignored by git). The last line says which formats it wrote:
 
 ```
-[OK] Exported "Pokémon: Pallet Town Episode" to var/game.json (formatVersion 1, rulesVersion 1).
+[OK] Exported "Pokémon: Pallet Town Episode" to var/game.json (formatVersion 2, rulesVersion 1).
 ```
 
 ## 6. Put it in the client and play
@@ -79,7 +79,7 @@ cp ~/repos/exploration-game-backend/var/game.json ~/repos/exploration-game-clien
 
 Open the project in the Godot editor and press **F5**. The game starts on its opening challenge, if it has one, or else on the setup screen.
 
-If the export cannot be read, the window shows why instead of the game. The usual case is `This client reads formatVersion 1, not 2`: the backend's export format moved on. Update the client's copy of the contract (`tools/sync_contract.sh --update`) and the port, or export from an older backend commit.
+If the export cannot be read, the window shows why instead of the game. The usual case is `This client reads formatVersion 2, not 3`: the backend's export format moved on. Update the client's copy of the contract (`tools/sync_contract.sh --update`) and the port, or export from an older backend commit.
 
 To go back to the example game, delete `data/game.json`.
 

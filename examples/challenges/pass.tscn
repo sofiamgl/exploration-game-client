@@ -1,0 +1,391 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/screens/challenge_stage.gd" id="1_stage"]
+[ext_resource type="Script" path="res://ui/reactions/progress_follower.gd" id="2_follower"]
+[ext_resource type="Script" path="res://ui/reactions/show_when.gd" id="3_show_when"]
+[ext_resource type="Script" path="res://ui/reactions/react_to.gd" id="4_react_to"]
+[ext_resource type="Script" path="res://ui/parts/action_hotspot.gd" id="5_hotspot"]
+[ext_resource type="Script" path="res://ui/parts/challenge_title.gd" id="6_title"]
+[ext_resource type="Script" path="res://ui/parts/journal_button.gd" id="7_journal"]
+[ext_resource type="Script" path="res://ui/parts/stat_ribbon.gd" id="8_stats"]
+[ext_resource type="Script" path="res://ui/parts/notice_label.gd" id="9_notice"]
+[ext_resource type="Script" path="res://ui/parts/turn_counter.gd" id="10_turns"]
+[ext_resource type="Script" path="res://ui/parts/situation_text.gd" id="11_situation"]
+[ext_resource type="Script" path="res://ui/parts/turn_log.gd" id="12_log"]
+[ext_resource type="Script" path="res://ui/parts/action_menu.gd" id="13_actions"]
+[ext_resource type="Script" path="res://ui/parts/abandon_button.gd" id="14_abandon"]
+[ext_resource type="PackedScene" path="res://ui/parts/power_picker.tscn" id="15_powers"]
+
+[sub_resource type="Curve2D" id="trail"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 90, 690, 0, 0, 0, 0, 300, 610, 0, 0, 0, 0, 170, 520, 0, 0, 0, 0, 390, 420, 0, 0, 0, 0, 280, 320, 0, 0, 0, 0, 440, 230, 0, 0, 0, 0, 470, 135)
+}
+point_count = 7
+
+[sub_resource type="Gradient" id="ledge_normal_colors"]
+colors = PackedColorArray(1, 0.85, 0.4, 0.3, 1, 0.85, 0.4, 0.3)
+
+[sub_resource type="GradientTexture2D" id="ledge_normal"]
+gradient = SubResource("ledge_normal_colors")
+width = 16
+height = 16
+
+[sub_resource type="Gradient" id="ledge_hover_colors"]
+colors = PackedColorArray(1, 0.85, 0.4, 0.6, 1, 0.85, 0.4, 0.6)
+
+[sub_resource type="GradientTexture2D" id="ledge_hover"]
+gradient = SubResource("ledge_hover_colors")
+width = 16
+height = 16
+
+[sub_resource type="Gradient" id="ledge_disabled_colors"]
+colors = PackedColorArray(0.5, 0.5, 0.5, 0.15, 0.5, 0.5, 0.5, 0.15)
+
+[sub_resource type="GradientTexture2D" id="ledge_disabled"]
+gradient = SubResource("ledge_disabled_colors")
+width = 16
+height = 16
+
+[sub_resource type="Animation" id="shake"]
+resource_name = "shake"
+length = 0.4
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Mountain/World:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0, 0), Vector2(8, 0), Vector2(-8, 0), Vector2(4, 0), Vector2(0, 0)]
+}
+
+[sub_resource type="Animation" id="camp"]
+resource_name = "camp"
+length = 2.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Mountain/World/Camp:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.3, 1.6, 2),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="effects"]
+_data = {
+&"camp": SubResource("camp"),
+&"shake": SubResource("shake")
+}
+
+[sub_resource type="Animation" id="fall"]
+resource_name = "fall"
+length = 1.2
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Mountain/World/Rocks/Stones:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(0, -70), Vector2(0, 70)]
+}
+
+[sub_resource type="AnimationLibrary" id="rocks"]
+_data = {
+&"fall": SubResource("fall")
+}
+
+[node name="PassStage" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_stage")
+hold_before_results = 1.5
+
+[node name="Sky" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.13, 0.17, 0.26, 1)
+
+[node name="Mountain" type="Control" parent="."]
+layout_mode = 1
+anchor_right = 0.58
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="World" type="Node2D" parent="Mountain"]
+
+[node name="FarRidge" type="Polygon2D" parent="Mountain/World"]
+color = Color(0.2, 0.23, 0.32, 1)
+polygon = PackedVector2Array(0, 560, 140, 420, 230, 470, 330, 380, 600, 330, 742, 420, 742, 720, 0, 720)
+
+[node name="Peak" type="Polygon2D" parent="Mountain/World"]
+color = Color(0.36, 0.33, 0.31, 1)
+polygon = PackedVector2Array(0, 720, 120, 560, 250, 470, 380, 260, 470, 115, 560, 270, 742, 540, 742, 720)
+
+[node name="Snow" type="Polygon2D" parent="Mountain/World"]
+color = Color(0.92, 0.94, 0.97, 1)
+polygon = PackedVector2Array(470, 115, 515, 185, 492, 172, 470, 195, 450, 172, 428, 182)
+
+[node name="TrailLine" type="Line2D" parent="Mountain/World"]
+points = PackedVector2Array(90, 690, 300, 610, 170, 520, 390, 420, 280, 320, 440, 230, 470, 135)
+width = 3.0
+default_color = Color(0.85, 0.75, 0.55, 0.6)
+
+[node name="Camp" type="Node2D" parent="Mountain/World"]
+modulate = Color(1, 1, 1, 0)
+position = Vector2(140, 680)
+
+[node name="Glow" type="Polygon2D" parent="Mountain/World/Camp"]
+color = Color(1, 0.6, 0.2, 0.35)
+polygon = PackedVector2Array(-40, 0, -28, -28, 0, -40, 28, -28, 40, 0, 28, 14, -28, 14)
+
+[node name="Flame" type="Polygon2D" parent="Mountain/World/Camp"]
+color = Color(1, 0.75, 0.3, 1)
+polygon = PackedVector2Array(-9, 0, 0, -24, 9, 0)
+
+[node name="Trail" type="Path2D" parent="Mountain/World"]
+curve = SubResource("trail")
+
+[node name="Follower" type="PathFollow2D" parent="Mountain/World/Trail"]
+position = Vector2(90, 690)
+rotates = false
+loop = false
+script = ExtResource("2_follower")
+
+[node name="Climber" type="Polygon2D" parent="Mountain/World/Trail/Follower"]
+unique_name_in_owner = true
+color = Color(0.95, 0.45, 0.25, 1)
+polygon = PackedVector2Array(-9, 0, 0, -26, 9, 0, 0, 5)
+
+[node name="SummitFlag" type="Node2D" parent="Mountain/World"]
+unique_name_in_owner = true
+position = Vector2(470, 115)
+
+[node name="Pole" type="Line2D" parent="Mountain/World/SummitFlag"]
+points = PackedVector2Array(0, 0, 0, -50)
+width = 2.0
+default_color = Color(0.9, 0.9, 0.9, 1)
+
+[node name="Cloth" type="Polygon2D" parent="Mountain/World/SummitFlag"]
+color = Color(0.95, 0.45, 0.25, 1)
+polygon = PackedVector2Array(0, -50, 30, -42, 0, -34)
+
+[node name="ShowWhenWon" type="Node" parent="Mountain/World/SummitFlag"]
+script = ExtResource("3_show_when")
+condition = 5
+
+[node name="Rocks" type="Node2D" parent="Mountain/World"]
+unique_name_in_owner = true
+position = Vector2(330, 300)
+
+[node name="Stones" type="Node2D" parent="Mountain/World/Rocks"]
+
+[node name="Stone1" type="Polygon2D" parent="Mountain/World/Rocks/Stones"]
+color = Color(0.55, 0.5, 0.45, 1)
+polygon = PackedVector2Array(-10, 0, -4, -9, 7, -7, 10, 3, 0, 8)
+
+[node name="Stone2" type="Polygon2D" parent="Mountain/World/Rocks/Stones"]
+position = Vector2(46, -40)
+color = Color(0.55, 0.5, 0.45, 1)
+polygon = PackedVector2Array(-7, 0, -2, -7, 6, -4, 6, 4, -2, 6)
+
+[node name="Stone3" type="Polygon2D" parent="Mountain/World/Rocks/Stones"]
+position = Vector2(-38, -70)
+color = Color(0.55, 0.5, 0.45, 1)
+polygon = PackedVector2Array(-8, 0, -3, -8, 6, -6, 8, 2, 1, 7)
+
+[node name="ShowWhenRockfall" type="Node" parent="Mountain/World/Rocks"]
+script = ExtResource("3_show_when")
+condition = 7
+slug = "rockfall"
+
+[node name="Gale" type="Node2D" parent="Mountain/World"]
+unique_name_in_owner = true
+
+[node name="Streak1" type="Line2D" parent="Mountain/World/Gale"]
+points = PackedVector2Array(560, 150, 720, 130)
+width = 3.0
+default_color = Color(0.85, 0.9, 1, 0.45)
+
+[node name="Streak2" type="Line2D" parent="Mountain/World/Gale"]
+points = PackedVector2Array(480, 250, 700, 220)
+width = 3.0
+default_color = Color(0.85, 0.9, 1, 0.45)
+
+[node name="Streak3" type="Line2D" parent="Mountain/World/Gale"]
+points = PackedVector2Array(520, 340, 690, 318)
+width = 3.0
+default_color = Color(0.85, 0.9, 1, 0.45)
+
+[node name="ShowWhenGale" type="Node" parent="Mountain/World/Gale"]
+script = ExtResource("3_show_when")
+condition = 7
+slug = "gale"
+
+[node name="Ledge" type="TextureButton" parent="Mountain"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 325.0
+offset_top = 392.0
+offset_right = 455.0
+offset_bottom = 442.0
+texture_normal = SubResource("ledge_normal")
+texture_hover = SubResource("ledge_hover")
+texture_disabled = SubResource("ledge_disabled")
+ignore_texture_size = true
+stretch_mode = 0
+script = ExtResource("5_hotspot")
+slug = "climb"
+when_unavailable = 1
+
+[node name="Label" type="Label" parent="Mountain/Ledge"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "Climb"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Column" type="PanelContainer" parent="."]
+layout_mode = 1
+anchor_left = 0.58
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_type_variation = &"DialogPanel"
+
+[node name="Body" type="VBoxContainer" parent="Column"]
+layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="Column/Body"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Column/Body/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeaderMedium"
+text = "Challenge"
+autowrap_mode = 3
+script = ExtResource("6_title")
+
+[node name="JournalButton" type="Button" parent="Column/Body/Header"]
+layout_mode = 2
+size_flags_vertical = 0
+text = "Journal"
+flat = true
+script = ExtResource("7_journal")
+
+[node name="Stats" type="HFlowContainer" parent="Column/Body"]
+layout_mode = 2
+script = ExtResource("8_stats")
+
+[node name="Notice" type="Label" parent="Column/Body"]
+layout_mode = 2
+theme_type_variation = &"Notice"
+autowrap_mode = 3
+script = ExtResource("9_notice")
+
+[node name="Turns" type="HBoxContainer" parent="Column/Body"]
+layout_mode = 2
+script = ExtResource("10_turns")
+
+[node name="Heading" type="Label" parent="Column/Body/Turns"]
+layout_mode = 2
+theme_type_variation = &"FieldLabel"
+text = "Turns"
+
+[node name="SituationScroll" type="ScrollContainer" parent="Column/Body"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.6
+horizontal_scroll_mode = 0
+
+[node name="Situation" type="VBoxContainer" parent="Column/Body/SituationScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("11_situation")
+
+[node name="Rule" type="HSeparator" parent="Column/Body"]
+layout_mode = 2
+
+[node name="LogScroll" type="ScrollContainer" parent="Column/Body"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Log" type="VBoxContainer" parent="Column/Body/LogScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("12_log")
+
+[node name="Rule2" type="HSeparator" parent="Column/Body"]
+layout_mode = 2
+
+[node name="Actions" type="VBoxContainer" parent="Column/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("13_actions")
+leave_out = Array[String](["climb"])
+
+[node name="Heading" type="Label" parent="Column/Body/Actions"]
+layout_mode = 2
+theme_type_variation = &"HeaderSmall"
+text = "Climb the path on the left, or:"
+autowrap_mode = 3
+
+[node name="Abandon" type="Button" parent="Column/Body"]
+layout_mode = 2
+size_flags_horizontal = 8
+text = "Abandon this challenge"
+flat = true
+script = ExtResource("14_abandon")
+
+[node name="Effects" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("effects")
+}
+
+[node name="RockFall" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("rocks")
+}
+autoplay = &"fall"
+
+[node name="ShakeOnRockfall" type="Node" parent="." node_paths=PackedStringArray("animation_player")]
+script = ExtResource("4_react_to")
+change = 7
+slug = "rockfall"
+animation_player = NodePath("../Effects")
+animation = &"shake"
+
+[node name="CampOnRest" type="Node" parent="." node_paths=PackedStringArray("animation_player")]
+script = ExtResource("4_react_to")
+change = 10
+slug = "rest"
+animation_player = NodePath("../Effects")
+animation = &"camp"
+
+[node name="PowerPicker" parent="." instance=ExtResource("15_powers")]

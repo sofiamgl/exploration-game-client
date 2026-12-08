@@ -18,10 +18,14 @@ enum Condition {
 	TURNS_LEFT_AT_MOST, ## At most Value turns are left before the turn limit.
 	RUN_COMPLETED, ## The challenge was completed.
 	RUN_DEFEATED, ## The party was defeated.
+	# New conditions go last: a scene stores the choice as its number.
+	OBSTACLE_ACTIVE, ## The obstacle (by slug) is active; any obstacle when Slug is empty.
+	ACTION_AVAILABLE, ## The action (by slug) is on offer.
 }
 
 @export var condition := Condition.TAG_HELD
-## The tag or stat, by slug (for the TAG and STAT conditions).
+## What the condition is about, by slug: a tag, a stat, or an action or
+## obstacle of this stage's challenge.
 @export var slug := ""
 @export var value := 0
 ## Show while the condition does NOT hold.
@@ -58,6 +62,14 @@ func holds() -> bool:
 			return run.completed
 		Condition.RUN_DEFEATED:
 			return run.dead
+		Condition.OBSTACLE_ACTIVE:
+			if slug == "":
+				return not run.active_obstacles.is_empty()
+			var obstacle := Slugs.obstacle(run.challenge, slug, self)
+			return obstacle != null and run.active_obstacles.has(obstacle)
+		Condition.ACTION_AVAILABLE:
+			var action := Slugs.action(run.challenge, slug, self)
+			return action != null and run.active_actions.has(action)
 	return false
 
 
