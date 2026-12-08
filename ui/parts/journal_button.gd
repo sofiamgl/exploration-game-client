@@ -10,4 +10,4 @@ func _ready() -> void:
 		return
 	visible = screen.flow.journal_openable
 	var flow := screen.flow
-	pressed.connect(func() -> void: flow.journal_requested.emit())
+	pressed.connect(func() -> void: flow.request_journal())

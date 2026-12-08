@@ -14,7 +14,7 @@ extends RefCounted
 ## And it keeps the journal: what each challenge said as it opened, and what
 ## every action caused.
 
-## A JournalButton (or the journal key) asked to open the journal.
+## Something asked to open the journal (request_journal()).
 signal journal_requested
 
 enum Screen { SETUP, CHALLENGE, RESULTS }
@@ -45,18 +45,23 @@ func start() -> CEStepResult:
 
 
 func screen() -> Screen:
-	var run := engine.current_run()
-	if run == null or run.challenge == null:
+	var current := engine.current_run()
+	if current == null or current.challenge == null:
 		return Screen.SETUP
-	if run.finished:
+	if current.finished:
 		return Screen.RESULTS
-	if _entered or run.started or run.forced:
+	if _entered or current.started or current.forced:
 		return Screen.CHALLENGE
 	return Screen.SETUP
 
 
 func run() -> CEPlaythrough:
 	return engine.current_run()
+
+
+## Asks whoever shows the journal (main.gd) to open it.
+func request_journal() -> void:
+	journal_requested.emit()
 
 
 func world() -> CEWorld:

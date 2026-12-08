@@ -50,7 +50,9 @@ static func stat_value(run: CEPlaythrough, slug: String, who: Node) -> Variant:
 	if pooled != null:
 		return pooled.value
 	var held := run.world.world_stat(found.id)
-	return null if held == null else held.value
+	if held == null:
+		return null
+	return held.value
 
 
 static func _report(kind: String, slug: String, who: Node) -> void:

@@ -21,10 +21,10 @@ func refresh() -> bool:
 ## Wires a part to the run screen it sits under: draws it now and after every
 ## refresh. Returns the screen, or null outside one (then the part stays as
 ## laid out in the editor).
-static func attach(part: Node, draw: Callable) -> RunScreen:
+static func attach(part: Node, update: Callable) -> RunScreen:
 	var screen := GameScreen.of(part) as RunScreen
 	if screen == null or screen.flow == null:
 		return null
-	screen.refreshed.connect(draw)
-	draw.call()
+	screen.refreshed.connect(update)
+	update.call()
 	return screen
