@@ -1,0 +1,87 @@
+class_name MessageView
+extends BoxContainer
+## One message the player reads, with its message keys made visible where
+## art will go (as the web runner does):
+## * no keys: the text alone;
+## * the key "style" set to "narrator": the keys as a ribbon over the text;
+## * any other keys: an empty portrait box beside the text, listing them.
+##   Portraits alternate sides down a list.
+##
+## The text is BBCode (see GameText). Theme type variations: Portrait, PortraitKey.
+
+
+static func make(message: Dictionary, portrait_right := false) -> MessageView:
+	var view := MessageView.new()
+	var meta: Dictionary = message.get("meta", {})
+	var text := _text(str(message.get("message", "")))
+
+	if meta.is_empty():
+		view.vertical = true
+		view.add_child(text)
+	elif str(meta.get("style", "")) == "narrator":
+		view.vertical = true
+		var ribbon := HFlowContainer.new()
+		for key: String in meta:
+			ribbon.add_child(Chip.make("%s %s" % [key, _value(meta[key])]))
+		view.add_child(ribbon)
+		view.add_child(text)
+	else:
+		view.vertical = false
+		var portrait := _portrait(meta)
+		view.add_child(portrait)
+		view.add_child(text)
+		if portrait_right:
+			view.move_child(portrait, 1)
+	return view
+
+
+## Fills [param box] with the messages, or with [param empty_note] when there are none.
+static func fill(box: Container, messages: Array[Dictionary], empty_note := "") -> void:
+	for child in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
+	if messages.is_empty() and empty_note != "":
+		var note := Label.new()
+		note.text = empty_note
+		note.theme_type_variation = &"EmptyNote"
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(note)
+		return
+	var portraits := 0
+	for message: Dictionary in messages:
+		var view := make(message, portraits % 2 == 1)
+		if not view.vertical:
+			portraits += 1
+		box.add_child(view)
+
+
+static func _text(bbcode: String) -> RichTextLabel:
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
+	label.fit_content = true
+	label.scroll_active = false
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	label.text = bbcode
+	return label
+
+
+static func _portrait(meta: Dictionary) -> PanelContainer:
+	var frame := PanelContainer.new()
+	frame.theme_type_variation = &"Portrait"
+	frame.custom_minimum_size = Vector2(120, 0)
+	var keys := VBoxContainer.new()
+	for key: String in meta:
+		var row := Label.new()
+		row.theme_type_variation = &"PortraitKey"
+		row.text = "%s: %s" % [key, _value(meta[key])]
+		row.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		keys.add_child(row)
+	frame.add_child(keys)
+	return frame
+
+
+static func _value(value: Variant) -> String:
+	var text := str(value)
+	return "—" if text == "" else text
