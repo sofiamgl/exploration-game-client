@@ -35,8 +35,8 @@ static func snapshot(run: CEPlaythrough) -> Dictionary:
 	for obstacle: CEObstacle in run.active_obstacles:
 		obstacles.append(obstacle.id)
 	var actions: Array[int] = []
-	for action: CEAction in run.active_actions:
-		actions.append(action.id)
+	for offered: CEAction in run.active_actions:
+		actions.append(offered.id)
 	return {
 		"progress": run.current_progress,
 		"stats": stat_values,

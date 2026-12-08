@@ -1,13 +1,19 @@
 extends TestCase
 ## What an action changed (RunChanges), and the nodes that react to it on a
-## stage: ShowWhen (state), ReactTo (events), ProgressFollower. Over the
-## example game with high rolls: Climb gives 5 progress (of 6), grants the
-## story tag "crossed" and cools down; with Ana's Rally it wins, and the
-## victory loot gives 2 gold.
+## stage: ShowWhen (state), ReactTo (events), ProgressFollower, and the
+## ActionHotspot part. Over the example game with high rolls: Climb gives 5
+## progress (of 6), grants the story tag "crossed" and cools down; with Ana's
+## Rally it wins, and the victory loot gives 2 gold. Rest is once-only and
+## unlocks Sprint. Gale is active from the start; Rockfall never strikes with
+## high rolls, and is already active as the run opens with low ones.
 
 const FIXTURE := "res://contract/examples/fixture.json"
 const STAGE := "res://ui/stages/default_stage.tscn"
 const CLIMB := 61
+const REST := 62
+const SPRINT := 63
+const ROCKFALL := 70
+const GALE := 71
 const GOLD := 2
 const CROSSED := 13
 const ANA := 40
@@ -22,8 +28,16 @@ class HighRolls extends CERandomSource:
 		return 0
 
 
-func _flow() -> GameFlow:
-	var flow := GameFlow.new(CEEngine.new(CEExportLoader.load_file(FIXTURE).data, HighRolls.new()))
+class LowRolls extends CERandomSource:
+	func roll(minimum: int, _maximum: int) -> int:
+		return minimum
+
+	func pick(_count: int) -> int:
+		return 0
+
+
+func _flow(rolls: CERandomSource = HighRolls.new()) -> GameFlow:
+	var flow := GameFlow.new(CEEngine.new(CEExportLoader.load_file(FIXTURE).data, rolls))
 	flow.start()
 	return flow
 
@@ -132,6 +146,27 @@ func test_a_slug_the_game_does_not_have_never_holds() -> void:
 	stage.free()
 
 
+func test_show_when_follows_obstacles_and_actions() -> void:
+	var gale := _shown_while(ShowWhen.Condition.OBSTACLE_ACTIVE, "gale")
+	var rockfall := _shown_while(ShowWhen.Condition.OBSTACLE_ACTIVE, "rockfall")
+	var any := _shown_while(ShowWhen.Condition.OBSTACLE_ACTIVE, "")
+	var sprint := _shown_while(ShowWhen.Condition.ACTION_AVAILABLE, "sprint")
+	var stage := _stage(_flow(), [gale, rockfall, any, sprint])
+	assert_true(gale.visible, "Gale is active from the start")
+	assert_false(rockfall.visible)
+	assert_true(any.visible, "an empty slug means any obstacle")
+	assert_false(sprint.visible, "Sprint starts locked")
+	stage.play(REST)
+	stage.refresh()
+	assert_true(sprint.visible, "Rest unlocked Sprint")
+	stage.free()
+
+	rockfall = _shown_while(ShowWhen.Condition.OBSTACLE_ACTIVE, "rockfall")
+	stage = _stage(_flow(LowRolls.new()), [rockfall])
+	assert_true(rockfall.visible, "struck as the run opened")
+	stage.free()
+
+
 # --- ReactTo ------------------------------------------------------------------
 
 func _reactions(changes: Array, slug: String, fired: Dictionary) -> Array[Node]:
@@ -159,6 +194,43 @@ func test_react_to_fires_on_matching_changes_only() -> void:
 	assert_false(fired.has(ReactTo.Change.RUN_COMPLETED), "not won yet")
 	assert_false(fired.has(ReactTo.Change.STAT_UP), "gold did not move")
 	assert_false(fired.has(ReactTo.Change.STAT_DOWN))
+	stage.free()
+
+
+func test_react_to_names_actions_by_slug() -> void:
+	var fired := {}
+	var reactions := _reactions([ReactTo.Change.ACTION_PLAYED, ReactTo.Change.ACTION_UNAVAILABLE], "rest", fired)
+	reactions.append_array(_reactions([ReactTo.Change.ACTION_AVAILABLE], "sprint", fired))
+	var climb := ReactTo.new()
+	climb.change = ReactTo.Change.ACTION_PLAYED
+	climb.slug = "climb"
+	climb.triggered.connect(func(_changes: RunChanges) -> void: fired["climb"] = true)
+	reactions.append(climb)
+	var stage := _stage(_flow(), reactions)
+	stage.play(REST)
+	assert_true(fired.has(ReactTo.Change.ACTION_PLAYED), "Rest was played")
+	assert_true(fired.has(ReactTo.Change.ACTION_UNAVAILABLE), "Rest is once-only")
+	assert_true(fired.has(ReactTo.Change.ACTION_AVAILABLE), "Rest unlocked Sprint")
+	assert_false(fired.has("climb"))
+	stage.free()
+
+
+func test_react_to_names_obstacles_by_slug() -> void:
+	var fired := {}
+	var reactions := _reactions([ReactTo.Change.OBSTACLE_APPEARED, ReactTo.Change.OBSTACLE_GONE], "rockfall", fired)
+	var any_gone := ReactTo.new()
+	any_gone.change = ReactTo.Change.OBSTACLE_GONE
+	any_gone.triggered.connect(func(_changes: RunChanges) -> void: fired["any gone"] = true)
+	reactions.append(any_gone)
+	var stage := _stage(_flow(), reactions)
+	# The example game never brings Rockfall with these rolls: a made-up step.
+	var changes := RunChanges.new()
+	changes.obstacles_appeared = [ROCKFALL] as Array[int]
+	changes.obstacles_gone = [GALE] as Array[int]
+	stage.stepped.emit(changes)
+	assert_true(fired.has(ReactTo.Change.OBSTACLE_APPEARED))
+	assert_false(fired.has(ReactTo.Change.OBSTACLE_GONE), "Gale went, not Rockfall")
+	assert_true(fired.has("any gone"), "an empty slug means any obstacle")
 	stage.free()
 
 
@@ -206,4 +278,57 @@ func test_the_follower_moves_along_its_path_with_progress() -> void:
 	stage.play(CLIMB)
 	stage.refresh()
 	assert_true(is_equal_approx(follower.progress_ratio, 5.0 / 6.0), "5 of 6, got %f" % follower.progress_ratio)
+	stage.free()
+
+
+# --- ActionHotspot and the menu -------------------------------------------------
+
+func _hotspot(slug: String, when_unavailable := ActionHotspot.WhenUnavailable.HIDE) -> ActionHotspot:
+	var hotspot := ActionHotspot.new()
+	hotspot.slug = slug
+	hotspot.when_unavailable = when_unavailable
+	return hotspot
+
+
+func test_a_hotspot_plays_its_action_and_follows_whether_it_is_on_offer() -> void:
+	var flow := _flow()
+	var rest := _hotspot("rest")
+	var sprint := _hotspot("sprint")
+	var stage := _stage(flow, [rest, sprint])
+	assert_true(rest.visible and not rest.disabled)
+	assert_false(sprint.visible, "Sprint starts locked")
+	assert_eq(rest.tooltip_text, "Rest", "its tooltip is the action's name")
+
+	rest.pressed.emit()
+	assert_eq(flow.run().turns_played, 1, "Rest offers no power: played at once")
+	stage.refresh()
+	assert_false(rest.visible, "Rest is once-only")
+	assert_true(sprint.visible, "Rest unlocked Sprint")
+	stage.free()
+
+
+func test_a_hotspot_asks_for_powers_first_and_can_stay_shown_while_unavailable() -> void:
+	var flow := _flow()
+	var climb := _hotspot("climb", ActionHotspot.WhenUnavailable.DISABLE)
+	var stage := _stage(flow, [climb])
+	climb.pressed.emit()
+	assert_true(stage.power_picker.visible, "Climb offers Ana's Rally: the picker asks first")
+	assert_eq(flow.run().turns_played, 0)
+	stage.play(CLIMB)
+	stage.refresh()
+	assert_true(climb.visible and climb.disabled, "cooling down: shown, but disabled")
+	stage.free()
+
+
+func test_the_action_menu_can_leave_out_actions_offered_elsewhere() -> void:
+	var flow := _flow()
+	var stage := _stage(flow, [])
+	var menu: ActionMenu = stage.get_node("%Actions")
+	menu.leave_out = ["climb"] as Array[String]
+	stage.refresh()
+	var texts: Array[String] = []
+	for button in menu.find_children("*", "Button", true, false):
+		if not button.is_queued_for_deletion():
+			texts.append((button as Button).text)
+	assert_eq(texts, ["Rest"] as Array[String])
 	stage.free()

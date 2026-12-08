@@ -7,13 +7,17 @@ extends RunScreen
 ## A challenge plays on res://game/challenges/<challenge slug>.tscn when that
 ## exists (its root must be a ChallengeStage), else on the default stage.
 ## To make one: duplicate ui/stages/default_stage.tscn into game/challenges/,
-## rename it after the slug, then move, restyle or delete its parts.
+## rename it after the slug, then move, restyle or delete its parts. The
+## example game's stages are in res://examples/challenges/ (see main.gd).
 
 ## An action was played: what it changed. Reactions (ReactTo) listen here.
 ## Emitted before the parts redraw, and before the results replace the stage.
 signal stepped(changes: RunChanges)
 
-const GAME_STAGES := "res://game/challenges/%s.tscn"
+## Where a game's own stages are: <folder>/<challenge slug>.tscn.
+const GAME_STAGES := "res://game/challenges"
+## Where the contract's example game keeps its sample stages.
+const EXAMPLE_STAGES := "res://examples/challenges"
 const DEFAULT_STAGE := "res://ui/stages/default_stage.tscn"
 const DEFAULT_POWER_PICKER := preload("res://ui/parts/power_picker.tscn")
 
@@ -27,9 +31,9 @@ const DEFAULT_POWER_PICKER := preload("res://ui/parts/power_picker.tscn")
 var power_picker: PowerPicker = null
 
 
-## The stage scene a challenge plays on.
-static func path_for(challenge: CEChallenge) -> String:
-	var own := GAME_STAGES % challenge.slug
+## The stage scene a challenge plays on: its own in [param folder], else the default.
+static func path_for(challenge: CEChallenge, folder := GAME_STAGES) -> String:
+	var own := "%s/%s.tscn" % [folder, challenge.slug]
 	if challenge.slug != "" and ResourceLoader.exists(own):
 		return own
 	return DEFAULT_STAGE

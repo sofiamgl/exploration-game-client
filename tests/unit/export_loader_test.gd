@@ -86,7 +86,19 @@ func test_another_format_version_is_refused() -> void:
 	var result := CEExportLoader.load_dict(example)
 	assert_false(result.ok())
 	assert_null(result.data)
-	assert_true(result.errors[0].begins_with("This client reads formatVersion 1"), result.errors[0])
+	assert_true(result.errors[0].begins_with("This client reads formatVersion %d" % ChallengeEngine.FORMAT_VERSION), result.errors[0])
+
+
+func test_actions_and_obstacles_carry_their_slugs() -> void:
+	var pass_challenge: CEChallenge = CEExportLoader.load_dict(_example()).data.challenges[0]
+	var actions: Array[String] = []
+	for action in pass_challenge.actions:
+		actions.append(action.slug)
+	var obstacles: Array[String] = []
+	for obstacle in pass_challenge.obstacles:
+		obstacles.append(obstacle.slug)
+	assert_eq(actions, ["rest", "sprint", "climb"] as Array[String], "in display order")
+	assert_eq(obstacles, ["rockfall", "gale"] as Array[String])
 
 
 func test_a_reference_to_nothing_is_refused() -> void:

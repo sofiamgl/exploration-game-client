@@ -34,7 +34,7 @@ func open(action_id: int, offers: Array[Dictionary]) -> void:
 		child.queue_free()
 	var data := _stage.flow.data
 	var run := _stage.run()
-	_heading.text = tr("Some party members can use their special powers on %s!") % GameText.label(data, run, data.action(action_id).name)
+	_heading.text = tr("Some party members can use their special powers on %s!") % GameText.label(data, run, data.action(action_id).display_name)
 
 	for offer: Dictionary in offers:
 		var member: CECharacterState = offer["character"]

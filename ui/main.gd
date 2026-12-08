@@ -15,12 +15,17 @@ const JOURNAL_ACTION := &"open_journal"
 
 ## The export to play. Empty: data/game.json, or the contract's example game when there is none.
 @export_file("*.json") var game_file := ""
+## Where challenge stages are looked up: <folder>/<challenge slug>.tscn.
+## Empty: res://game/challenges, or res://examples/challenges when playing the
+## contract's example game (which has a sample stage there).
+@export_dir var stages := ""
 ## Whether the player can open the journal (it is kept either way). Off: the
 ## journal key does nothing and every JournalButton hides itself.
 @export var journal_openable := true
 
 var flow: GameFlow
 
+var _stages := ""
 var _screen: GameScreen = null
 ## What the screen shows: the flow's screen and the run's instance id.
 var _shown := ""
@@ -35,6 +40,9 @@ func _ready() -> void:
 	if not result.ok():
 		_show_error(tr("Could not load %s:") % path + "\n" + "\n".join(result.errors))
 		return
+	_stages = stages
+	if _stages == "":
+		_stages = ChallengeStage.EXAMPLE_STAGES if path == EXAMPLE else ChallengeStage.GAME_STAGES
 	flow = GameFlow.new(CEEngine.new(result.data))
 	flow.journal_openable = journal_openable
 	flow.journal_requested.connect(open_journal)
@@ -89,7 +97,7 @@ func _instantiate(kind: GameFlow.Screen) -> GameScreen:
 			return SETUP.instantiate()
 		GameFlow.Screen.RESULTS:
 			return RESULTS.instantiate()
-	var path := ChallengeStage.path_for(flow.run().challenge)
+	var path := ChallengeStage.path_for(flow.run().challenge, _stages)
 	var stage := (load(path) as PackedScene).instantiate()
 	if stage is ChallengeStage:
 		return stage
