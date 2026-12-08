@@ -1,0 +1,30 @@
+{
+    "description": "The example game's interactables. Nothing can be walked up to during the forced opening, nor while its results wait. Then, between runs: an unknown interactable, a gated one (the warden wants gold), one that is not in the world (the ghost), a populated one asked for as itself, and an instance no population gives are refused. The hermit offers two challenges (Haggle only through his shelter), so none is picked for the party; haggling costs him patience, which finishing the run writes into his state. A wolf instance has one challenge open, picked at once, with the wolf's message; once the run has started, nothing can be walked up to or away from.",
+    "game": "../../examples/fixture.json",
+    "steps": [
+        {"op": "newWorld", "rolls": [80]},
+        {"op": "enterInteractable", "interactable": 90},
+        {"op": "play", "action": 61, "powers": [{"character": 40, "effect": 31}], "rolls": [80]},
+        {"op": "finish"},
+        {"op": "enterInteractable", "interactable": 90},
+        {"op": "continue"},
+        {"op": "enterInteractable", "interactable": 999},
+        {"op": "enterInteractable", "interactable": 91},
+        {"op": "enterInteractable", "interactable": 92},
+        {"op": "enterInteractable", "interactable": 93},
+        {"op": "enterInteractable", "interactable": 93, "instance": "95:3"},
+        {"op": "enterInteractable", "interactable": 90},
+        {"op": "selectChallenge", "challenge": 65},
+        {"op": "play", "action": 66},
+        {"op": "finish"},
+        {"op": "continue"},
+        {"op": "enterInteractable", "interactable": 90},
+        {"op": "leaveInteractable"},
+        {"op": "enterInteractable", "interactable": 93, "instance": "95:2", "rolls": [80]},
+        {"op": "play", "action": 61, "rolls": [80]},
+        {"op": "enterInteractable", "interactable": 90},
+        {"op": "leaveInteractable"},
+        {"op": "abandon"},
+        {"op": "leaveInteractable"}
+    ]
+}

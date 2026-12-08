@@ -6,6 +6,8 @@ extends RefCounted
 const NO_WORLD := "no-world"
 const UNKNOWN_PARTY := "unknown-party"
 const UNKNOWN_CHALLENGE := "unknown-challenge"
+const UNKNOWN_INTERACTABLE := "unknown-interactable"
+const INTERACTABLE_UNAVAILABLE := "interactable-unavailable"
 const CHALLENGE_UNAVAILABLE := "challenge-unavailable"
 const RUN_FINISHED := "run-finished"
 const RUN_IN_PROGRESS := "run-in-progress"

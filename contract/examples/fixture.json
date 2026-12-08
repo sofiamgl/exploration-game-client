@@ -1,5 +1,5 @@
 {
-    "formatVersion": 2,
+    "formatVersion": 3,
     "rulesVersion": 1,
     "exportedAt": "2026-12-02T12:00:00Z",
     "game": {
@@ -80,6 +80,31 @@
             "maximumMode": "base",
             "maximumValue": null,
             "textRanges": []
+        },
+        {
+            "id": 5,
+            "name": "Patience",
+            "slug": "patience",
+            "type": 4,
+            "resettable": false,
+            "initialValue": 2,
+            "minimum": 0,
+            "maximumMode": "none",
+            "maximumValue": null,
+            "textRanges": [
+                {
+                    "key": "mood",
+                    "min": null,
+                    "max": 1,
+                    "text": "weary"
+                },
+                {
+                    "key": "mood",
+                    "min": 2,
+                    "max": null,
+                    "text": "calm"
+                }
+            ]
         }
     ],
     "tags": [
@@ -113,6 +138,14 @@
             "displayName": "Crossed the pass",
             "slug": "crossed",
             "type": 4,
+            "scopeChallenge": null
+        },
+        {
+            "id": 14,
+            "name": "Shelter",
+            "displayName": "Shelter",
+            "slug": "shelter",
+            "type": 1,
             "scopeChallenge": null
         }
     ],
@@ -581,6 +614,252 @@
                 "removedTags": []
             },
             "defeatLoot": null
+        },
+        {
+            "id": 65,
+            "name": "Challenge 65",
+            "slug": "haggle",
+            "baseDifficulty": 2,
+            "situation": null,
+            "relevantStats": [
+                2
+            ],
+            "challengeTags": [],
+            "prerequisite": {
+                "requiredTags": [
+                    14
+                ],
+                "requireAll": false,
+                "excludedTags": [],
+                "excludeIfAll": false,
+                "matchStats": [],
+                "matchAll": false,
+                "statsLower": [],
+                "lowerAll": false
+            },
+            "actions": [
+                {
+                    "id": 66,
+                    "name": "Haggle",
+                    "slug": "haggle",
+                    "displayName": "Haggle",
+                    "actionTypes": [],
+                    "progress": 2,
+                    "active": true,
+                    "startCoolingDown": false,
+                    "cooldown": null,
+                    "maxUses": null,
+                    "displayPriority": 0,
+                    "resetStats": false,
+                    "statEffects": [
+                        {
+                            "stat": 5,
+                            "effect": -1,
+                            "override": false,
+                            "restoreToBase": false
+                        },
+                        {
+                            "stat": 2,
+                            "effect": 1,
+                            "override": false,
+                            "restoreToBase": false
+                        }
+                    ],
+                    "tagEffects": [],
+                    "grantedTags": [],
+                    "removedTags": [],
+                    "lockActions": [],
+                    "unlockActions": [],
+                    "activatedObstacles": [],
+                    "deactivatedObstacles": [],
+                    "prerequisites": [],
+                    "message": null
+                }
+            ],
+            "obstacles": [],
+            "defeatConditions": {
+                "loseOnWin": false,
+                "allStatsDown": false,
+                "anyStatDown": true,
+                "noMoreActions": true,
+                "criticalStats": [],
+                "turnLimit": null,
+                "turnLimitOutcome": "defeat"
+            },
+            "victoryLoot": null,
+            "defeatLoot": null
+        }
+    ],
+    "interactables": [
+        {
+            "id": 90,
+            "name": "Hermit",
+            "slug": "hermit",
+            "displayName": "The {i.patience.mood} hermit",
+            "description": "Lives by the trail.",
+            "message": {
+                "id": 150,
+                "text": "The hermit looks up.",
+                "meta": [
+                    {
+                        "key": "speaker",
+                        "value": "{i.slug}"
+                    }
+                ],
+                "variants": [
+                    {
+                        "id": 151,
+                        "mode": "replace",
+                        "position": 1,
+                        "text": "He eyes your rope.",
+                        "meta": [],
+                        "conditions": [
+                            {
+                                "requiredTags": [
+                                    11
+                                ],
+                                "requireAll": false,
+                                "excludedTags": [],
+                                "excludeIfAll": false,
+                                "matchStats": [],
+                                "matchAll": false,
+                                "statsLower": [],
+                                "lowerAll": false
+                            }
+                        ]
+                    }
+                ]
+            },
+            "challenges": [
+                60,
+                65
+            ],
+            "tags": [
+                14
+            ],
+            "stats": [
+                {
+                    "stat": 5,
+                    "effect": 2,
+                    "override": false,
+                    "restoreToBase": false
+                }
+            ],
+            "currentLocation": 10,
+            "active": true,
+            "prerequisite": null
+        },
+        {
+            "id": 91,
+            "name": "Warden",
+            "slug": "warden",
+            "displayName": "Warden",
+            "description": null,
+            "message": null,
+            "challenges": [
+                60
+            ],
+            "tags": [],
+            "stats": [],
+            "currentLocation": 10,
+            "active": true,
+            "prerequisite": {
+                "requiredTags": [],
+                "requireAll": false,
+                "excludedTags": [],
+                "excludeIfAll": false,
+                "matchStats": [
+                    {
+                        "stat": 2,
+                        "effect": 10,
+                        "override": false,
+                        "restoreToBase": false
+                    }
+                ],
+                "matchAll": false,
+                "statsLower": [],
+                "lowerAll": false
+            }
+        },
+        {
+            "id": 92,
+            "name": "Ghost",
+            "slug": "ghost",
+            "displayName": "Ghost",
+            "description": null,
+            "message": null,
+            "challenges": [
+                60
+            ],
+            "tags": [],
+            "stats": [],
+            "currentLocation": null,
+            "active": false,
+            "prerequisite": null
+        },
+        {
+            "id": 93,
+            "name": "Wolf",
+            "slug": "wolf",
+            "displayName": "Wolf",
+            "description": null,
+            "message": {
+                "id": 152,
+                "text": "A wolf growls.",
+                "meta": [],
+                "variants": []
+            },
+            "challenges": [
+                60
+            ],
+            "tags": [],
+            "stats": [],
+            "currentLocation": null,
+            "active": true,
+            "prerequisite": null
+        }
+    ],
+    "places": [
+        {
+            "id": 95,
+            "tag": 10,
+            "description": {
+                "id": 140,
+                "text": "Tall pines all around.",
+                "meta": [],
+                "variants": [
+                    {
+                        "id": 141,
+                        "mode": "add",
+                        "position": 1,
+                        "text": "The pass looms above.",
+                        "meta": [],
+                        "conditions": [
+                            {
+                                "requiredTags": [
+                                    13
+                                ],
+                                "requireAll": false,
+                                "excludedTags": [],
+                                "excludeIfAll": false,
+                                "matchStats": [],
+                                "matchAll": false,
+                                "statsLower": [],
+                                "lowerAll": false
+                            }
+                        ]
+                    }
+                ]
+            },
+            "populations": [
+                {
+                    "id": 96,
+                    "interactable": 93,
+                    "count": 2,
+                    "mode": "resets",
+                    "position": 0
+                }
+            ]
         }
     ]
 }

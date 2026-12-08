@@ -14,6 +14,8 @@ var special_powers: Array[CESpecialPower]
 var characters: Array[CECharacter]
 var parties: Array[CEParty]
 var challenges: Array[CEChallenge]
+var interactables: Array[CEInteractable]
+var places: Array[CEPlace]
 
 var _stats: Dictionary[int, CEStat] = {}
 var _tags: Dictionary[int, CETag] = {}
@@ -25,6 +27,8 @@ var _parties: Dictionary[int, CEParty] = {}
 var _challenges: Dictionary[int, CEChallenge] = {}
 var _actions: Dictionary[int, CEAction] = {}
 var _obstacles: Dictionary[int, CEObstacle] = {}
+var _interactables: Dictionary[int, CEInteractable] = {}
+var _places: Dictionary[int, CEPlace] = {}
 
 
 func stat(id: int) -> CEStat:
@@ -67,6 +71,22 @@ func obstacle(id: int) -> CEObstacle:
 	return _obstacles.get(id)
 
 
+func interactable(id: int) -> CEInteractable:
+	return _interactables.get(id)
+
+
+func place(id: int) -> CEPlace:
+	return _places.get(id)
+
+
+## The place of a location tag, or null when the location has none.
+func place_of(location: int) -> CEPlace:
+	for found: CEPlace in places:
+		if found.tag == location:
+			return found
+	return null
+
+
 ## Builds the id lookups; called once by the loader. Returns the ids that
 ## appear twice for one kind, which the loader reports.
 func index() -> PackedStringArray:
@@ -78,6 +98,8 @@ func index() -> PackedStringArray:
 	_index(characters, _characters, "character", problems)
 	_index(parties, _parties, "party", problems)
 	_index(challenges, _challenges, "challenge", problems)
+	_index(interactables, _interactables, "interactable", problems)
+	_index(places, _places, "place", problems)
 	for power in special_powers:
 		_index(power.effects, _power_effects, "power effect", problems)
 	for challenge_data in challenges:

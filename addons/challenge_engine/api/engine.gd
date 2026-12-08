@@ -1,6 +1,6 @@
-## The engine's public operations for the challenge loop (the backend's
-## EngineOperations, over its GameStateService and PlaythroughService): the
-## steps a player takes. Every operation either does what it says or
+## The engine's public operations for the challenge loop and interactables
+## (the backend's EngineOperations, over its GameStateService and
+## PlaythroughService): the steps a player takes. Every operation either does what it says or
 ## refuses with a CERefusal and leaves the world untouched. Templates are
 ## named by id. Recorded playthroughs script exactly these.
 ##
@@ -8,12 +8,13 @@
 ## calls the operation. Worlds and runs are kept here, in memory; saving one
 ## to disk is CEWorldSave's business.
 ##
-## Interactables and world events join when the export carries them.
+## World events join when the export carries them.
 class_name CEEngine
 extends RefCounted
 
 var data: CEGameData
 var random: CERandomSource
+var populations: CEPopulations
 
 var _worlds: Array[CEWorld] = []
 var _current: CEWorld = null
@@ -24,6 +25,7 @@ var _runs: Dictionary = {}
 func _init(game_data: CEGameData, source: CERandomSource = null) -> void:
 	data = game_data
 	random = source if source != null else CESystemRandomSource.new()
+	populations = CEPopulations.new(game_data)
 
 
 func current_world() -> CEWorld:
@@ -62,10 +64,20 @@ func select_party(party_id: int) -> CEStepResult:
 	if _in_progress(run):
 		return CEStepResult.refused(CERefusal.RUN_IN_PROGRESS)
 	run.set_party_from_template(template)
-	# A challenge the new party cannot reach is dropped.
-	if run.challenge != null and not _challenge_available(run, run.challenge):
-		_inject_encounter_context(run, null)
-		run.set_challenge(null)
+	# Selections made before there was a party to weigh them against are only
+	# now answerable: what the new party cannot reach is dropped.
+	var left_encounter := false
+	if run.interactable != null and not _interactable_available(run, run.interactable, run.interactable_instance_key):
+		run.set_interactable(null)
+		left_encounter = true
+	if run.challenge != null:
+		if not _challenge_available(run, run.challenge):
+			_inject_encounter_context(run, null)
+			run.set_challenge(null)
+		elif left_encounter:
+			# Still open without the interactable: drop its tags and stats.
+			_inject_encounter_context(run, run.challenge)
+			run.refresh_from_world()
 	_save(run)
 	return CEStepResult.done()
 
@@ -85,6 +97,47 @@ func select_challenge(challenge_id: int) -> CEStepResult:
 		return CEStepResult.refused(CERefusal.CHALLENGE_UNAVAILABLE)
 	_select_challenge(run, challenge)
 	_save(run)
+	return CEStepResult.done()
+
+
+## Walks up to an interactable (a template id), or to one instance of a
+## populated one (its key, "<place id>:<number>", as offered()). When exactly
+## one of its challenges is open, that one is selected (the interactable's
+## message opens the run's messages); else none is, until select_challenge().
+func enter_interactable(interactable_id: int, instance: String = "") -> CEStepResult:
+	var refused := _setup_refusal()
+	if refused != null:
+		return refused
+	var template := data.interactable(interactable_id)
+	if template == null:
+		return CEStepResult.refused(CERefusal.UNKNOWN_INTERACTABLE)
+	var run := _load_run()
+	if _in_progress(run):
+		return CEStepResult.refused(CERefusal.RUN_IN_PROGRESS)
+	if not _interactable_available(run, template, instance):
+		return CEStepResult.refused(CERefusal.INTERACTABLE_UNAVAILABLE)
+	run.set_interactable(template, instance)
+	var open := _open_interactable_challenges(run)
+	if open.size() == 1:
+		_select_challenge(run, open[0])
+	else:
+		_inject_encounter_context(run, null)
+		run.set_challenge(null)
+	_save(run)
+	return CEStepResult.done()
+
+
+## Walks away from the interactable: the run is no longer entered through anything.
+func leave_interactable() -> CEStepResult:
+	var refused := _setup_refusal()
+	if refused != null:
+		return refused
+	var run := _load_run()
+	if _in_progress(run):
+		return CEStepResult.refused(CERefusal.RUN_IN_PROGRESS)
+	if run.interactable == null:
+		return CEStepResult.done()
+	run.set_interactable(null)
 	return CEStepResult.done()
 
 
@@ -150,11 +203,14 @@ func continue_run() -> CEStepResult:
 
 
 ## What the player could do next, by template id: parties and open
-## challenges (sorted by id), the run's active actions in the order offered,
-## and for each the powers each member would be offered:
-## {parties, challenges, actions, powers: [{action, character, effects}]}.
+## challenges (sorted by id); the single interactables the party can walk up
+## to (sorted by id) and the instances it can, in the order their places list
+## them ([{interactable, key}]); the challenges open through the interactable
+## it is at (sorted by id); the run's active actions in the order offered,
+## and for each the powers each member would be offered ([{action,
+## character, effects}]).
 func offered() -> Dictionary:
-	var result := {"parties": [], "challenges": [], "actions": [], "powers": []}
+	var result := {"parties": [], "challenges": [], "interactables": [], "instances": [], "interactableChallenges": [], "actions": [], "powers": []}
 	if _current == null:
 		return result
 
@@ -171,6 +227,28 @@ func offered() -> Dictionary:
 			challenges.append(challenge.id)
 	challenges.sort()
 	result["challenges"] = challenges
+
+	var interactables: Array = []
+	for template: CEInteractable in data.interactables:
+		if _interactable_available(for_gates, template, ""):
+			interactables.append(template.id)
+	interactables.sort()
+	result["interactables"] = interactables
+
+	var instances: Array = []
+	var party := for_gates.party()
+	if party != null and party.location != ChallengeEngine.NONE:
+		for instance: Dictionary in populations.instances_at(party.location, _current):
+			var template: CEInteractable = instance["interactable"]
+			if _interactable_available(for_gates, template, instance["key"]):
+				instances.append({"interactable": template.id, "key": instance["key"]})
+	result["instances"] = instances
+
+	var through: Array = []
+	for challenge: CEChallenge in _open_interactable_challenges(for_gates):
+		through.append(challenge.id)
+	through.sort()
+	result["interactableChallenges"] = through
 
 	var run := _load_run()
 	if run.challenge == null or run.finished or run.dead or run.completed:
@@ -260,17 +338,54 @@ func _enter_triggered_challenge(challenge_id: int, ignore_gating: bool, force_pl
 	return true
 
 
+## Where the world's active party stands, told in text (CurrentPlace): its
+## location's name and its place's description (none without a place), read
+## as a message between runs. Null with no world, no active party, or one
+## with no location: {name, messages}.
+func place() -> Variant:
+	if _current == null or _current.active_party == null or _current.active_party.location == ChallengeEngine.NONE:
+		return null
+	var party := _current.active_party
+	var location := data.tag(party.location)
+	var found := data.place_of(party.location)
+	var messages: Array[Dictionary] = []
+	if found != null and found.description != null:
+		var processed := CEMessages.process(found.description, party.all_party_tags(_current), party.current_stats_as_values(_current), data.game)
+		var run := current_run()
+		var here: CEInteractableState = null
+		if run != null:
+			here = run.interactable_state()
+		messages = CETextVariables.for_world(_current, random, here).fill_messages(processed)
+	return {"name": location.display_name if location.display_name != "" else location.name, "messages": messages}
+
+
 func _select_challenge(run: CEPlaythrough, challenge: CEChallenge) -> void:
 	_inject_encounter_context(run, challenge)
 	# Cleared first: setting the challenge up appends what the opening obstacles say.
 	run.messages_to_show = null
 	run.set_challenge(challenge)
-	# (An interactable's message would open the run here, ahead of those.)
-	if run.messages_to_show != null and (run.messages_to_show as Array).is_empty():
-		run.messages_to_show = null
+	# The encounter's message opens the run, ahead of those, read against the
+	# party stats the setup seeded.
+	var opening: Array[Dictionary] = _interactable_messages(run)
+	if run.messages_to_show != null:
+		opening.append_array(run.messages_to_show)
+	run.messages_to_show = null if opening.is_empty() else opening
 
 
-## The run's context tags: the challenge's own (each to the pool its type names).
+## What the interactable says as the party walks up, against the run's stats
+## and the party's tags plus its own.
+func _interactable_messages(run: CEPlaythrough) -> Array[Dictionary]:
+	if run.interactable == null or run.interactable.message == null:
+		return []
+	var tags: Array[int] = []
+	if run.party() != null:
+		tags = run.party().all_party_tags(_current)
+	var context := _encounter_context(run.interactable_state(), run.party_stats, tags)
+	return run.fill_text_variables(CEMessages.process(run.interactable.message, context[1], context[0], data.game))
+
+
+## The run's context tags: the challenge's own, then those of the
+## interactable it is entered through (each to the pool its type names).
 func _inject_encounter_context(run: CEPlaythrough, challenge: CEChallenge) -> void:
 	for tag: int in run.active_challenge_tags.duplicate():
 		run.remove_tag(tag)
@@ -278,14 +393,74 @@ func _inject_encounter_context(run: CEPlaythrough, challenge: CEChallenge) -> vo
 		return
 	for tag: int in challenge.challenge_tags:
 		run.add_tag(tag)
+	var state := run.interactable_state()
+	if state != null:
+		for tag: int in state.tags:
+			run.add_tag(tag)
 
 
-## A challenge's gate, against the party's own stats and tags; without a party, open.
+## The context a gate or message is read against at an interactable: the
+## party's (or run's) stats and tags, plus the interactable's own as it
+## stands in the world. Where both hold a stat, the party's counts.
+## Returns [stats, tags].
+func _encounter_context(state: CEInteractableState, stats: Array[CEStatValue], tags: Array[int]) -> Array:
+	var all_stats: Array[CEStatValue] = stats.duplicate()
+	var all_tags: Array[int] = tags.duplicate()
+	if state != null:
+		for own: CEStatValue in state.stats:
+			if CEStatValue.find(all_stats, own.stat) == null:
+				all_stats.append(own)
+		for tag: int in state.tags:
+			if not all_tags.has(tag):
+				all_tags.append(tag)
+	return [all_stats, all_tags]
+
+
+## A challenge's gate, against the party's stats and tags plus those of the
+## interactable the run is entered through; without a party, open.
 func _challenge_available(run: CEPlaythrough, challenge: CEChallenge) -> bool:
 	var party := run.party()
 	if party == null:
 		return true
-	return CEPrerequisites.gate(challenge.prerequisite, party.current_stats_as_values(_current), party.all_party_tags(_current))
+	var context := _encounter_context(run.interactable_state(), party.current_stats_as_values(_current), party.all_party_tags(_current))
+	return CEPrerequisites.gate(challenge.prerequisite, context[0], context[1])
+
+
+## Whether the party may walk up to an interactable (or an instance of it):
+## a populated one only as its instances, an instance only while a
+## population gives its key and where it stands; in the world; and, with a
+## party, at its location with its prerequisite holding.
+func _interactable_available(run: CEPlaythrough, template: CEInteractable, key: String) -> bool:
+	var line: CEPlace.Population = null
+	if key == "" and populations.is_populated(template):
+		return false
+	if key != "":
+		line = populations.population_of(template, key)
+		if line == null:
+			return false
+	var state := _current.interactable_by_model(template, key)
+	if not state.active:
+		return false
+	var party := run.party()
+	if party == null:
+		return true
+	var context := _encounter_context(state, party.current_stats_as_values(_current), party.all_party_tags(_current))
+	var tags: Array[int] = context[1]
+	if line != null and not tags.has(populations.location_of(state, line)):
+		return false
+	return state.is_available(context[0], tags)
+
+
+## The challenges reachable through the run's interactable that are open to the party, in its order.
+func _open_interactable_challenges(run: CEPlaythrough) -> Array[CEChallenge]:
+	var open: Array[CEChallenge] = []
+	if run.interactable == null:
+		return open
+	for id: int in run.interactable.challenges:
+		var challenge := data.challenge(id)
+		if _challenge_available(run, challenge):
+			open.append(challenge)
+	return open
 
 
 ## Setup waits while a finished run's results are shown, and a forced run cannot be swapped.

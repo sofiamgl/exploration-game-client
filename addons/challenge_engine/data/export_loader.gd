@@ -71,6 +71,14 @@ static func load_dict(d: Dictionary) -> Result:
 	for row: Dictionary in d["challenges"]:
 		challenges.append(CEChallenge.from_dict(row))
 	data.challenges = challenges
+	var interactables: Array[CEInteractable] = []
+	for row: Dictionary in d["interactables"]:
+		interactables.append(CEInteractable.from_dict(row))
+	data.interactables = interactables
+	var places: Array[CEPlace] = []
+	for row: Dictionary in d["places"]:
+		places.append(CEPlace.from_dict(row))
+	data.places = places
 
 	var result := Result.new()
 	result.errors = data.index()
@@ -127,6 +135,21 @@ class _References:
 			_ref(_data.tag(party.starting_location), party.starting_location, "tag", where)
 		for challenge in _data.challenges:
 			_challenge(challenge)
+		for interactable in _data.interactables:
+			var where := "Interactable %d" % interactable.id
+			_message(interactable.message, where)
+			for id in interactable.challenges:
+				_ref(_data.challenge(id), id, "challenge", where)
+			_tags(interactable.tags, where)
+			_stat_effects(interactable.stats, where)
+			_ref(_data.tag(interactable.current_location), interactable.current_location, "tag", where)
+			_prerequisite(interactable.prerequisite, where)
+		for place in _data.places:
+			var where := "Place %d" % place.id
+			_ref(_data.tag(place.tag), place.tag, "tag", where)
+			_message(place.description, where)
+			for line in place.populations:
+				_ref(_data.interactable(line.interactable), line.interactable, "interactable", where)
 		return _errors
 
 	func _challenge(challenge: CEChallenge) -> void:

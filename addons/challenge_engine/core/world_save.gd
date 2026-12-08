@@ -3,7 +3,8 @@
 ## and what the game saves. States name their template by id. Sets are
 ## sorted by id; lists whose order is behaviour keep the engine's order
 ## (party members, the run's active actions and messages); maps keyed by id
-## are rows sorted by id.
+## are rows sorted by id. Interactable states only for those the world has
+## changed, sorted by interactable, then instance key.
 class_name CEWorldSave
 extends RefCounted
 
@@ -17,6 +18,11 @@ static func write(world: CEWorld, run: CEPlaythrough) -> Dictionary:
 	for character: CECharacterState in world.characters:
 		characters.append(_character(character))
 	characters.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["character"]) < int(b["character"]))
+	var interactables: Array = []
+	for state: CEInteractableState in world.interactables:
+		interactables.append(_interactable(state))
+	interactables.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["interactable"]) < int(b["interactable"]) or (int(a["interactable"]) == int(b["interactable"]) and str(a["instanceKey"]) < str(b["instanceKey"])))
 	return {
 		"activeParty": null if world.active_party == null else world.active_party.party.id,
 		"pendingChallenge": world.pending_challenge,
@@ -25,6 +31,7 @@ static func write(world: CEWorld, run: CEPlaythrough) -> Dictionary:
 		"latchedListeners": _sorted(world.latched_listeners),
 		"parties": parties,
 		"characters": characters,
+		"interactables": interactables,
 		"playthrough": null if run == null else _run(run),
 	}
 
@@ -39,6 +46,17 @@ static func _party(party: CEPartyState) -> Dictionary:
 		"resourceTags": _sorted(party.resource_tags),
 		"location": _ref(party.location),
 		"stats": _stats(party.party_stats),
+	}
+
+
+static func _interactable(state: CEInteractableState) -> Dictionary:
+	return {
+		"interactable": state.interactable.id,
+		"instanceKey": state.instance_key,
+		"active": state.active,
+		"location": _ref(state.current_location),
+		"tags": _sorted(state.tags),
+		"stats": _stats(state.stats),
 	}
 
 
@@ -74,8 +92,8 @@ static func _run(run: CEPlaythrough) -> Dictionary:
 			loot.append("victory" if bundle == run.challenge.victory_loot else "defeat")
 	return {
 		"challenge": null if run.challenge == null else run.challenge.id,
-		"interactable": null,
-		"interactableInstanceKey": "",
+		"interactable": null if run.interactable == null else run.interactable.id,
+		"interactableInstanceKey": run.interactable_instance_key,
 		"started": run.started,
 		"finished": run.finished,
 		"forced": run.forced,

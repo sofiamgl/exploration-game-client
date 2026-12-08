@@ -1,6 +1,7 @@
 ## A world (GameState): what outlives runs. Its parties and characters (one
-## state per template, made when first needed), the active party, story
-## tags, world stats, and a challenge a world event left waiting. Its run is
+## state per template, made when first needed), the interactables it has
+## changed (copy-on-write), the active party, story tags, world stats, and a
+## challenge a world event left waiting. Its run is
 ## kept by the engine, not here, so nothing points back at the world.
 class_name CEWorld
 extends RefCounted
@@ -14,6 +15,8 @@ var world_stats: Array[CEStatValue] = []
 var latched_listeners: Array[int] = []
 var parties: Array[CEPartyState] = []
 var characters: Array[CECharacterState] = []
+## Only those something has changed here; the rest read their template.
+var interactables: Array[CEInteractableState] = []
 
 
 func _init(game_data: CEGameData) -> void:
@@ -72,3 +75,29 @@ func character_by_template(template: CECharacter) -> CECharacterState:
 	var made := CECharacterState.from_template(template, data)
 	characters.append(made)
 	return made
+
+
+## How an interactable (or an instance of it) stands here, for reading: its
+## state if something changed it, else a throwaway copy of the template that
+## is not part of the world.
+func interactable_by_model(template: CEInteractable, key: String = "") -> CEInteractableState:
+	var own := _find_interactable_state(template, key)
+	return own if own != null else CEInteractableState.from_interactable(template, key, data)
+
+
+## The world's own state of an interactable, for changing it: copied from
+## the template the first time, and read instead of it from then on.
+func get_or_create_interactable_state(template: CEInteractable, key: String = "") -> CEInteractableState:
+	var own := _find_interactable_state(template, key)
+	if own != null:
+		return own
+	var made := CEInteractableState.from_interactable(template, key, data)
+	interactables.append(made)
+	return made
+
+
+func _find_interactable_state(template: CEInteractable, key: String) -> CEInteractableState:
+	for state: CEInteractableState in interactables:
+		if state.interactable == template and state.instance_key == key:
+			return state
+	return null

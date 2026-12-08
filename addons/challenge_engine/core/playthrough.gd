@@ -39,6 +39,11 @@ var current_location: int = ChallengeEngine.NONE
 var earned_story_tags: Array[int] = []
 var active_obstacles: Array[CEObstacle] = []
 var earned_loot: Array[CELoot] = []
+## The interactable the run is entered through, or null: its context tags and
+## stats join the run. Its state is the world's (interactable_state()).
+var interactable: CEInteractable = null
+## Which instance of it ("" = the interactable itself).
+var interactable_instance_key: String = ""
 ## What the screen shows: Dictionaries (see CEMessages), or null.
 var messages_to_show: Variant = null
 
@@ -92,6 +97,17 @@ func set_party_from_template(template: CEParty) -> void:
 	set_party(world.party_by_template(template))
 
 
+## [param key]: which instance of it ("" = the interactable itself).
+func set_interactable(template: CEInteractable, key: String = "") -> void:
+	interactable = template
+	interactable_instance_key = "" if template == null else key
+
+
+## How the interactable the run is entered through stands in its world, or null.
+func interactable_state() -> CEInteractableState:
+	return null if interactable == null else world.interactable_by_model(interactable, interactable_instance_key)
+
+
 ## Copies the world into a run that has not started yet.
 func refresh_from_world() -> void:
 	if started or finished or party() == null:
@@ -121,6 +137,13 @@ func _set_initial_party_stats() -> void:
 	# Every world stat joins every run, relevant or not.
 	for world_stat: CEStatValue in world.world_stats:
 		party_stats.append(CEStatValue.of(world_stat.stat, world_stat.value))
+
+	# So does every stat of the interactable it is entered through: the run
+	# may move it, and hands it back when it is finished.
+	var state := interactable_state()
+	if state != null:
+		for own: CEStatValue in state.stats:
+			party_stats.append(CEStatValue.of(own.stat, own.value))
 
 	# A range tightened since the world last wrote the value.
 	for value: CEStatValue in party_stats:
@@ -598,7 +621,8 @@ func finish_challenge() -> void:
 			world.get_or_create_world_stat(stat.id).value = pooled.value
 			continue
 		if stat.type == CEStat.TYPE_INTERACTABLE:
-			continue  # No interactables in the export yet.
+			_return_interactable_stat(pooled)
+			continue
 		if stat.type == CEStat.TYPE_PARTY:
 			var own := CEStatValue.find(the_party.party_stats, stat.id)
 			if own != null:
@@ -632,6 +656,18 @@ func finish_challenge() -> void:
 			status.value = CEPlaythrough.clamp_stat(stat, status.value, holders[i][1])
 
 	finished = true
+
+
+## Writes an interactable stat back to the interactable the run was entered
+## through, as is. Only a value the run actually changed is written: an
+## untouched interactable keeps reading its template (copy-on-write).
+func _return_interactable_stat(pooled: CEStatValue) -> void:
+	if interactable == null:
+		return
+	var current := interactable_state().stat(pooled.stat)
+	if current != null and current.value == pooled.value:
+		return
+	world.get_or_create_interactable_state(interactable, interactable_instance_key).get_or_create_stat(pooled.stat).value = pooled.value
 
 
 ## Whole shares of [param total] proportional to [param weights], adding up

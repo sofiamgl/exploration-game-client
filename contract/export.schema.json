@@ -5,9 +5,9 @@
   "description": "One game, as a game client loads it to play offline. Produced by `app:game:export` (App\\Export\\GameExporter); explained in CLIENT_EXPORT_SKETCH.md 2. Every field is always written (defaults included). Lists are in the order the engine iterates them, ties by id; lists of ids are sets, sorted by id. Texts are raw: BBCode and {variables} untouched. Ids are the database's: stable within one export, meaningless across databases. Holds the challenge loop for now: interactables, places and world events join in a later formatVersion.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["formatVersion", "rulesVersion", "exportedAt", "game", "stats", "tags", "actionTypes", "specialPowers", "characters", "parties", "challenges"],
+  "required": ["formatVersion", "rulesVersion", "exportedAt", "game", "stats", "tags", "actionTypes", "specialPowers", "characters", "parties", "challenges", "interactables", "places"],
   "properties": {
-    "formatVersion": { "const": 2, "description": "The shape of this JSON. Changes on any structural change." },
+    "formatVersion": { "const": 3, "description": "The shape of this JSON. Changes on any structural change." },
     "rulesVersion": { "type": "integer", "minimum": 1, "description": "The behaviour of the engine this was exported under. Changes when a rule changes on purpose." },
     "exportedAt": { "type": "string", "format": "date-time" },
     "game": { "$ref": "#/definitions/game" },
@@ -17,7 +17,9 @@
     "specialPowers": { "type": "array", "items": { "$ref": "#/definitions/specialPower" } },
     "characters": { "type": "array", "items": { "$ref": "#/definitions/character" } },
     "parties": { "type": "array", "items": { "$ref": "#/definitions/party" } },
-    "challenges": { "type": "array", "items": { "$ref": "#/definitions/challenge" } }
+    "challenges": { "type": "array", "items": { "$ref": "#/definitions/challenge" } },
+    "interactables": { "type": "array", "items": { "$ref": "#/definitions/interactable" } },
+    "places": { "type": "array", "items": { "$ref": "#/definitions/place" } }
   },
   "definitions": {
     "id": { "type": "integer", "minimum": 1 },
@@ -200,6 +202,49 @@
       }
     },
 
+    "interactable": {
+      "type": "object", "additionalProperties": false,
+      "description": "A thing in the world the party can walk up to: an NPC, a chest, a door. Its tags, stats, location and presence are where it starts; play reads them from its state in the world.",
+      "required": ["id", "name", "slug", "displayName", "description", "message", "challenges", "tags", "stats", "currentLocation", "active", "prerequisite"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string", "description": "The author's name for it; never shown to the player." },
+        "slug": { "type": "string", "pattern": "^[a-z0-9_]+$", "maxLength": 64, "description": "Unique among the game's interactables; how a room's nodes point at it. Always set: the export requires it." },
+        "displayName": { "type": "string", "description": "What the player calls it: a label, takes variables ({i.*} included). The name when the author gave none." },
+        "description": { "type": ["string", "null"], "description": "The author's notes; not shown to the player." },
+        "message": { "$ref": "#/definitions/message", "description": "What it says as the party walks up, before any challenge: opens the run's messages." },
+        "challenges": { "$ref": "#/definitions/ids", "description": "The challenges entered through it; those whose gate holds are offered." },
+        "tags": { "$ref": "#/definitions/ids", "description": "Its context tags as it starts: added to a run entered through it." },
+        "stats": { "$ref": "#/definitions/statEffects", "description": "Its interactable stats as it starts (a stat not listed is one it does not have)." },
+        "currentLocation": { "$ref": "#/definitions/ref", "description": "A location tag: where it starts. Null: anywhere." },
+        "active": { "type": "boolean", "description": "Whether it starts in the world." },
+        "prerequisite": { "$ref": "#/definitions/gate", "description": "Whether the party may walk up to it at all." }
+      }
+    },
+    "place": {
+      "type": "object", "additionalProperties": false,
+      "description": "What a location is like, and the generic interactables that stand there. Found by its tag.",
+      "required": ["id", "tag", "description", "populations"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id", "description": "Part of its instances' keys: <place id>:<number>." },
+        "tag": { "$ref": "#/definitions/id", "description": "Its location tag (one place per tag)." },
+        "description": { "$ref": "#/definitions/message", "description": "Never null in practice: a place always has one." },
+        "populations": {
+          "type": "array", "description": "By position, then id: the order its instances are listed in.",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["id", "interactable", "count", "mode", "position"],
+            "properties": {
+              "id": { "$ref": "#/definitions/id" },
+              "interactable": { "$ref": "#/definitions/id", "description": "Met only as these instances, never as itself." },
+              "count": { "type": "integer", "minimum": 1, "description": "Instances 1..count, keyed <place id>:<number>." },
+              "mode": { "enum": ["holds", "resets"], "description": "holds: an instance keeps what happened to it; resets: a population reset sends it back to its template." },
+              "position": { "type": "integer" }
+            }
+          }
+        }
+      }
+    },
     "party": {
       "type": "object", "additionalProperties": false,
       "required": ["id", "name", "slug", "members", "resourceTags", "partyStats", "startingLocation", "maxMembers"],

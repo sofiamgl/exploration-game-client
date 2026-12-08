@@ -25,13 +25,42 @@ func test_it_reads_every_kind_of_entity() -> void:
 	var data := _load()
 	assert_eq(data.game.slug, "fixture")
 	assert_eq(data.game.base_stat_effect, 2)
-	assert_eq(data.stats.size(), 4)
-	assert_eq(data.tags.size(), 4)
+	assert_eq(data.stats.size(), 5)
+	assert_eq(data.tags.size(), 5)
 	assert_eq(data.action_types.size(), 1)
 	assert_eq(data.special_powers.size(), 2)
 	assert_eq(data.characters.size(), 2)
 	assert_eq(data.parties.size(), 1)
-	assert_eq(data.challenges.size(), 1)
+	assert_eq(data.challenges.size(), 2)
+	assert_eq(data.interactables.size(), 4)
+	assert_eq(data.places.size(), 1)
+
+
+func test_interactables_and_places() -> void:
+	var data := _load()
+	var hermit := data.interactable(90)
+	assert_eq(hermit.slug, "hermit")
+	assert_eq(hermit.display_name, "The {i.patience.mood} hermit", "raw, variables and all")
+	assert_eq(hermit.challenges, [60, 65] as Array[int])
+	assert_eq(hermit.current_location, 10)
+	assert_false(data.interactable(92).active, "the ghost starts out of the world")
+	var woods := data.place_of(10)
+	assert_eq(woods.id, 95)
+	assert_eq(woods.populations.size(), 1)
+	assert_eq(woods.populations[0].interactable, 93)
+	assert_eq(woods.populations[0].count, 2)
+	assert_eq(woods.populations[0].mode, CEPlace.RESETS)
+	assert_eq(CEPlace.number_in("95:2"), 2)
+	assert_null(CEPlace.number_in("95:x"))
+	assert_null(CEPlace.number_in(""))
+
+
+func test_a_place_naming_an_interactable_the_export_lacks_is_refused() -> void:
+	var example := _example()
+	example["places"][0]["populations"][0]["interactable"] = 999
+	var result := CEExportLoader.load_dict(example)
+	assert_false(result.ok())
+	assert_true(result.errors[0].contains("interactable 999"), result.errors[0])
 
 
 func test_numbers_are_integers_not_floats() -> void:

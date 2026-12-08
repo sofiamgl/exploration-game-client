@@ -35,7 +35,9 @@ Each `recorded/<name>/` holds a `script.json`, written by hand, and an `expected
 | --- | --- | --- |
 | `newWorld` | | Starts a world from the game's settings (starting party, opening challenge) and enters it. |
 | `selectParty` | `party` | Makes the party the world's active one. |
-| `selectChallenge` | `challenge` | Selects the challenge for the next run, if it is open to the party. |
+| `selectChallenge` | `challenge` | Selects the challenge for the next run, if it is open to the party (and to the interactable it is at, whose context counts). |
+| `enterInteractable` | `interactable`, `instance` (optional, `"<place id>:<number>"`) | Walks up to an interactable, or to one instance of a populated one. When exactly one of its challenges is open, selects it (its message opens the run's messages); otherwise none is selected until `selectChallenge`. |
+| `leaveInteractable` | | Walks away: the run is no longer entered through anything. |
 | `play` | `action`, `powers` | Takes the action. `powers` is `[{"character", "effect"}]`: the powers chosen in the interrupt, applied in that order, each on offer to that member for this action, one per member. |
 | `abandon` | | Throws the current run away. |
 | `finish` | | Folds a run that has ended into the world (toll, loot, story tags). Again does nothing. |
@@ -46,10 +48,11 @@ Each `recorded/<name>/` holds a `script.json`, written by hand, and an `expected
 | Refusal | When |
 | --- | --- |
 | `no-world` | Anything but `newWorld` before a world exists. |
-| `unknown-party`, `unknown-challenge` | The id names nothing in the export. |
+| `unknown-party`, `unknown-challenge`, `unknown-interactable` | The id names nothing in the export. |
+| `interactable-unavailable` | The party cannot walk up to it: not in the world, at another location, its prerequisite fails; a populated interactable asked for as itself; an instance no population gives. |
 | `challenge-unavailable` | The challenge's prerequisite does not hold for the active party. |
 | `run-finished` | Selecting while a finished run waits to be continued. |
-| `run-in-progress` | Selecting a party or challenge after the run's first move, until it is finished. |
+| `run-in-progress` | Selecting a party or challenge, or walking up to or away from an interactable, after the run's first move, until it is finished. |
 | `run-forced` | Selecting, or abandoning, while the run is forced (a forced opening challenge). Checked before `run-in-progress`. |
 | `no-challenge` | Playing with no challenge selected. |
 | `run-over` | Playing a run that has been won, lost or finished. |
@@ -64,8 +67,9 @@ Each `recorded/<name>/` holds a `script.json`, written by hand, and an `expected
 * `refusal`: one of the above, or `null` when done.
 * `worldEvents`: ids of the world events the step earned (always empty until world events join the format).
 * `situation`: the challenge's situation while a run is on its challenge screen (selected, not finished), else `null`.
+* `place`: where the active party stands, or `null` (no world, no active party, or one with no location): `name` (the location tag's display name) and `messages`, its place's description (none when the location has no place), read like a message between runs: variants against the active party, variables filled from the world.
 * `messages`: the run's messages on screen, or `null`.
-* `offered`: what the player could do next: `parties` and `challenges` (open to the active party), sorted by id; `actions`, the run's active actions in display order; `powers`, `[{"action", "character", "effects"}]` for each active action and member with something on offer.
+* `offered`: what the player could do next: `parties` and `challenges` (open to the active party, at the interactable it is at), sorted by id; `interactables`, the single interactables it can walk up to, sorted by id; `instances`, `[{"interactable", "key"}]`, the instances standing where it is that it can walk up to, in the order their places list them; `interactableChallenges`, the challenges open through the interactable it is at, sorted by id; `actions`, the run's active actions in display order; `powers`, `[{"action", "character", "effects"}]` for each active action and member with something on offer.
 * `state`: the world in the save shape (below), or `null` without a world.
 * `draws`: the random draws the step made, in order: `{"kind": "int", "min", "max", "value"}` or `{"kind": "pick", "count", "value"}`.
 
@@ -78,13 +82,14 @@ Messages and the situation have **every variable filled**, the client's (`{t.*}`
 * `activeParty` (party id or `null`), `pendingChallenge`, `storyTags`, `worldStats`, `latchedListeners`;
 * `parties`: `[{party, members, resourceTags, location, stats}]`, members in party order;
 * `characters`: `[{character, stats, availablePowers, equippedPowers, innatePowers, resourceTags, textKeys}]`;
+* `interactables`: `[{interactable, instanceKey, active, location, tags, stats}]`, sorted by interactable, then key: only those the world has changed (the rest read their template). `instanceKey` is `""` for a single interactable; `location` is `null` for an instance standing at its place;
 * `playthrough`: the run the world holds, or `null`: `challenge`, `interactable`, `interactableInstanceKey`, `started`, `finished`, `forced`, `completed`, `dead`, `progress`, `turnsPlayed`, `stats`, `resourceTags`, `challengeTags`, `storyTags` (earned this run), `location`, `availableActions`, `activeActions` (display order), `activeObstacles`, `cooldowns` (`[{action, turns}]`), `actionUses` (`[{action, uses}]`), `earnedLoot` (`"victory"`/`"defeat"`, in the order applied), `messages` (as queued: the engine's variables filled, the client's not yet).
 
 Stats are `[{stat, value}]`. Sets (tags, powers, stats, listeners) are sorted by id, and lists whose order is behaviour keep the engine's order. A world's run exists once something has been selected on it.
 
 ## Not in the format yet
 
-Interactables, places and populations, world events and their effects (so also a loot bundle's world events), and the Questline. They join in later format versions; `app:game:export` warns when a game uses something the format cannot carry yet.
+World events and their effects (so also an interactable's and a loot bundle's world events), and the Questline. They join in later format versions; `app:game:export` warns when a game uses something the format cannot carry yet.
 
 ## Producing one
 

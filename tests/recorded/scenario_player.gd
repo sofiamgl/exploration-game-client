@@ -64,6 +64,10 @@ func play(scenario: String) -> Array:
 		var situation: Variant = null
 		if run != null and run.challenge != null and not run.finished:
 			situation = text.fill_messages(run.situation_messages())
+		# Read after the situation: telling it may draw too.
+		var place: Variant = engine.place()
+		if place != null:
+			place["messages"] = text.fill_messages(place["messages"])
 
 		if rolls.mismatch != "":
 			error = "%s, step %d: %s" % [scenario, number, rolls.mismatch]
@@ -78,6 +82,7 @@ func play(scenario: String) -> Array:
 			"refusal": null if result.is_done() else result.refusal,
 			"worldEvents": result.world_events,
 			"situation": situation,
+			"place": place,
 			"messages": null if run == null or run.messages_to_show == null else text.fill_messages(run.messages_to_show),
 			"offered": engine.offered(),
 			"state": null if world == null else CEWorldSave.write(world, run),
@@ -94,6 +99,10 @@ func _apply(engine: CEEngine, step: Dictionary) -> CEStepResult:
 			return engine.select_party(int(step["party"]))
 		"selectChallenge":
 			return engine.select_challenge(int(step["challenge"]))
+		"enterInteractable":
+			return engine.enter_interactable(int(step["interactable"]), str(step.get("instance", "")))
+		"leaveInteractable":
+			return engine.leave_interactable()
 		"play":
 			return engine.play(int(step["action"]), step.get("powers", []))
 		"abandon":
