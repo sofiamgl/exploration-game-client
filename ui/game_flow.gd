@@ -9,15 +9,19 @@ extends RefCounted
 ##   prepares the run; the challenge screen opens on Start, or right away for
 ##   a forced run or one already started.
 ## * A run that ends is folded into its world at once (finish()), so the
-##   results screen shows a world that already holds them.
+##   results screen shows a world that already holds them, and the world
+##   events its loot earned have resolved.
+## * While a world event waits on the player, its question is the screen
+##   (EVENT), as the web runner redirects to its input screen.
 ##
-## And it keeps the journal: what each challenge said as it opened, and what
-## every action caused.
+## And it keeps the journal: what each challenge said as it opened, what
+## every action caused, and what world events said, which also waits as
+## news for the next screen that shows it (take_news()).
 
 ## Something asked to open the journal (request_journal()).
 signal journal_requested
 
-enum Screen { SETUP, CHALLENGE, RESULTS }
+enum Screen { SETUP, CHALLENGE, RESULTS, EVENT }
 
 var engine: CEEngine
 var data: CEGameData
@@ -28,7 +32,12 @@ var journal_openable := true
 ## What the last action played changed (RunChanges.between()).
 var last_changes: RunChanges = null
 
+## What the world event waiting on the player asks (CEStepResult.waiting), or null.
+var waiting: Variant = null
+
 var _entered := false
+## What world events said, not shown yet.
+var _news: Array[Dictionary] = []
 ## The run whose opening is in the journal (its instance id).
 var _opened_run := 0
 
@@ -41,10 +50,12 @@ func _init(game_engine: CEEngine) -> void:
 ## A new world, entering the opening challenge if the game has one.
 func start() -> CEStepResult:
 	_entered = false
-	return engine.new_world()
+	return _heard(engine.new_world())
 
 
 func screen() -> Screen:
+	if waiting != null and engine.events.has_event_in_progress():
+		return Screen.EVENT
 	var current := engine.current_run()
 	if current == null or current.challenge == null:
 		return Screen.SETUP
@@ -83,6 +94,24 @@ func enter_interactable(interactable_id: int, key: String = "") -> CEStepResult:
 
 func leave_interactable() -> CEStepResult:
 	return engine.leave_interactable()
+
+
+## Starts a world event the party can start here (CEEngine.start_event()).
+func start_event(event_id: int) -> CEStepResult:
+	return _heard(engine.start_event(event_id))
+
+
+## Answers the event waiting on the player (CEEngine.answer()).
+func answer(input: Dictionary) -> CEStepResult:
+	return _heard(engine.answer(input))
+
+
+## What world events said since the last screen that showed it, ready to
+## show. Taking it clears it (the journal keeps it).
+func take_news() -> Array[Dictionary]:
+	var news := _news
+	_news = []
+	return news
 
 
 ## Picks a challenge straight from the list of every open one (a developer
@@ -125,7 +154,7 @@ func play(action_id: int, powers: Array = []) -> CEStepResult:
 		return result
 	var current := run()
 	if current.dead or current.completed:
-		engine.finish()
+		_heard(engine.finish())
 	last_changes = RunChanges.between(before, RunChanges.snapshot(current), action_id, powers)
 	journal.record(current.challenge.name, GameText.messages(data, current.messages_to_show))
 	return result
@@ -152,9 +181,22 @@ func abandon() -> CEStepResult:
 
 ## On to the next run in the same world (into a challenge a world event left waiting).
 func continue_run() -> CEStepResult:
-	var result := engine.continue_run()
+	var result := _heard(engine.continue_run())
 	if result.is_done():
 		_entered = false
+	return result
+
+
+## After a step that may run world events: what it now asks, and what was said.
+func _heard(result: CEStepResult) -> CEStepResult:
+	if result.is_done():
+		waiting = result.waiting
+	elif not engine.events.has_event_in_progress():
+		waiting = null
+	var told := GameText.messages(data, engine.told())
+	if not told.is_empty():
+		_news.append_array(told)
+		journal.record(tr("In the world"), told)
 	return result
 
 

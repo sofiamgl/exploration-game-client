@@ -9,6 +9,7 @@ const GAME := "res://data/game.json"
 const EXAMPLE := "res://contract/examples/fixture.json"
 const SETUP := preload("res://ui/screens/setup_screen.tscn")
 const RESULTS := preload("res://ui/screens/results_screen.tscn")
+const EVENT := preload("res://ui/screens/event_screen.tscn")
 const JOURNAL := preload("res://ui/journal/journal_overlay.tscn")
 ## The input action that opens and closes the journal (Project Settings → Input Map).
 const JOURNAL_ACTION := &"open_journal"
@@ -97,6 +98,8 @@ func _instantiate(kind: GameFlow.Screen) -> GameScreen:
 			return SETUP.instantiate()
 		GameFlow.Screen.RESULTS:
 			return RESULTS.instantiate()
+		GameFlow.Screen.EVENT:
+			return EVENT.instantiate()
 	var path := ChallengeStage.path_for(flow.run().challenge, _stages)
 	var stage := (load(path) as PackedScene).instantiate()
 	if stage is ChallengeStage:

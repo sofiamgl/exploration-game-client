@@ -300,3 +300,70 @@ func test_the_results_screen_tells_the_outcome() -> void:
 	(screen.get_node("%Continue") as Button).pressed.emit()
 	assert_eq(flow.screen(), GameFlow.Screen.SETUP)
 	screen.free()
+
+
+# --- World events ---------------------------------------------------------------
+
+const EVENT_SCREEN := "res://ui/screens/event_screen.tscn"
+const NAME_LEADER := 200
+const BROKEN := 203
+const HIRE_CASS := 204
+
+
+func test_the_text_room_offers_events_and_shows_what_events_said_once() -> void:
+	var flow := _between_runs()
+	var screen := _mount(load(SETUP), flow)
+	assert_eq(_messages(screen.get_node("Body/News")), PackedStringArray(["Word spreads that you crossed the pass."]), "the listener the opening set off")
+	assert_eq(_texts(screen.get_node("%Events")), PackedStringArray(["Name the leader", "Rest at camp", "Climb to the summit", "Broken"]))
+	assert_true(flow.journal.entries.any(func(entry: Dictionary) -> bool: return entry["heading"] == "In the world"), "kept in the journal")
+	screen.free()
+	screen = _mount(load(SETUP), flow)
+	assert_false((screen.get_node("Body/News") as Control).visible, "shown once")
+	screen.free()
+
+
+func test_an_event_that_asks_a_name_is_the_screen_until_answered() -> void:
+	var flow := _between_runs()
+	flow.take_news()
+	assert_true(flow.start_event(NAME_LEADER).is_done())
+	assert_eq(flow.screen(), GameFlow.Screen.EVENT)
+	var screen := _mount(load(EVENT_SCREEN), flow)
+	assert_eq((screen.get_node("%Title") as Label).text, "Name the leader")
+	assert_eq(_messages(screen.get_node("%Prompt")), PackedStringArray(["What do they call you, the Brave?"]))
+	(screen.get_node("%Text") as LineEdit).text = "   "
+	(screen.get_node("%Ok") as Button).pressed.emit()
+	screen.free()
+
+	screen = _mount(load(EVENT_SCREEN), flow)
+	assert_true((screen.get_node("%Error") as Label).visible, "an empty name is asked again")
+	assert_eq((screen.get_node("%Error") as Label).text, "Write something.")
+	(screen.get_node("%Text") as LineEdit).text = "Ana the Bold"
+	(screen.get_node("%Ok") as Button).pressed.emit()
+	screen.free()
+
+	assert_eq(flow.screen(), GameFlow.Screen.SETUP)
+	assert_eq(flow.take_news()[0]["message"], "Ana the Bold it is.")
+
+
+func test_hiring_into_a_full_party_asks_who_leaves() -> void:
+	var flow := _between_runs()
+	flow.enter_interactable(HERMIT)
+	assert_true(flow.start_event(HIRE_CASS).is_done())
+	var screen := _mount(load(EVENT_SCREEN), flow)
+	assert_eq((screen.get_node("%Question") as Label).text, "Cass wants to join, but the party is full. Who leaves?")
+	assert_eq(_texts(screen.get_node("%Choices")), PackedStringArray(["Ana", "Bram"]))
+	_button(screen.get_node("%Choices"), "Bram").pressed.emit()
+	screen.free()
+	var members: Array[String] = []
+	for member: CECharacterState in flow.world().active_party.members:
+		members.append(member.character.name)
+	assert_eq(members, ["Ana", "Cass"] as Array[String])
+
+
+func test_an_event_an_effect_rejects_changes_nothing() -> void:
+	var flow := _between_runs()
+	var day := flow.world().world_stat(3).value
+	var result := flow.start_event(BROKEN)
+	assert_eq(result.refusal, CERefusal.EVENT_REJECTED)
+	assert_eq(flow.world().world_stat(3).value, day, "its extra days did not stick")
+	assert_eq(flow.screen(), GameFlow.Screen.SETUP)

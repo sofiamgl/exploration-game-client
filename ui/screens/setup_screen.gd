@@ -3,7 +3,9 @@ extends GameScreen
 ## location without a room scene of its own (and, until rooms exist, for all
 ## of them). The location and its place's description; what the party can
 ## see there (the interactables and instances it can walk up to); the one it
-## is at, what it says and the challenges it offers; then Start.
+## is at, what it says, the challenges and world events it offers; the
+## world events always available; then Start. What world events said shows
+## at the top, once (a WorldNews part).
 ##
 ## The party picker shows only while the world has no party leading it, or
 ## with the game's developer shortcuts on in a debug build, which also list
@@ -24,6 +26,9 @@ extends GameScreen
 @onready var _encounter_title: Label = %EncounterTitle
 @onready var _encounter_messages: Container = %EncounterMessages
 @onready var _encounter_challenges: Container = %EncounterChallenges
+@onready var _encounter_events: Container = %EncounterEvents
+@onready var _todo: Control = %ToDo
+@onready var _events: Container = %Events
 @onready var _leave: Button = %Leave
 @onready var _shortcuts: Control = %Shortcuts
 @onready var _challenges: Container = %Challenges
@@ -59,6 +64,9 @@ func _ready() -> void:
 
 	_list_things(offered, run)
 	_show_encounter(offered, run)
+	_todo.visible = not (offered["events"] as Array).is_empty()
+	for id: int in offered["events"]:
+		_events.add_child(choice(data.world_event(id).name, _start_event.bind(id)))
 
 	_shortcuts.visible = flow.shortcuts()
 	var chosen_id := run.challenge.id if run != null and run.challenge != null else ChallengeEngine.NONE
@@ -103,6 +111,8 @@ func _show_encounter(offered: Dictionary, run: CEPlaythrough) -> void:
 	for challenge_id: int in open:
 		_encounter_challenges.add_child(choice(flow.data.challenge(challenge_id).name, _select_challenge.bind(challenge_id), challenge_id == chosen_id))
 	_encounter_challenges.visible = open.size() > 1
+	for id: int in offered["interactableEvents"]:
+		_encounter_events.add_child(choice(flow.data.world_event(id).name, _start_event.bind(id)))
 	_leave.pressed.connect(_walk_away)
 
 
@@ -112,6 +122,10 @@ func _select_party(party_id: int) -> void:
 
 func _enter(interactable_id: int, key: String) -> void:
 	step(flow.enter_interactable(interactable_id, key))
+
+
+func _start_event(event_id: int) -> void:
+	step(flow.start_event(event_id))
 
 
 func _walk_away() -> void:

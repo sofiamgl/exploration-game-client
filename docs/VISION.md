@@ -95,7 +95,7 @@ The roadmap's step 6 widens the engine in layers. With this target, the presenta
 3. **Slugs for actions and obstacles** in the backend and the export, then hotspots and reactions bound to them (`ReactTo` an action played, `ShowWhen` an obstacle is active). One sample custom stage in the template, to prove the pattern and to copy from. *(Done: formatVersion 2; `ActionHotspot`; the sample stage, `examples/challenges/pass.tscn`.)*
 4. **Interactables, places and world events**, in three parts:
    * **4a.** Interactables and places in the export and the port (gating, context tags, instances), and the generic text room. *(Done: formatVersion 3; ARCHITECTURE.md → Screens.)*
-   * **4b.** World events in the export and the port: loot events, listeners, triggered challenges, messages, and the **simple inputs** (type a text, choose a party, choose who leaves a full party) with plain default screens. The roster and equipment screens wait for step 5; until then an event that needs one is refused clearly.
+   * **4b.** World events in the export and the port: loot events, listeners, triggered challenges, messages, and the **simple inputs** (type a text, choose a party, choose who leaves a full party) with plain default screens. The roster and equipment screens wait for step 5; until then an event that needs one is refused clearly. *(Done: formatVersion 4; ARCHITECTURE.md → Screens.)*
    * **4c.** Rooms: the top-down leader, interactable nodes (interact and touch triggers), spawners, doors and arrival markers. Then a **friendly HTML guide** for authors: building a room scene for a place, placing interactables in it, doors between rooms.
 5. **The roster and equipment screens, saving, menus.**
 

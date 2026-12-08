@@ -87,11 +87,11 @@ To go back to the example game, delete `data/game.json`.
 
 ## 7. What the client plays today
 
-The export holds the **challenge loop** (the game's settings, stats, tags, characters, parties, special powers and challenges, with their actions, obstacles, messages and loot) and the **interactables and places**: between runs, the client shows a text room for where the party stands (the location's description, "you can see…" the interactables and instances it can reach), and challenges are entered through them. The export warns about what it leaves out:
+The export holds the whole game as it is played: the **challenge loop** (the game's settings, stats, tags, characters, parties, special powers and challenges, with their actions, obstacles, messages and loot), the **interactables and places**, and the **world events**. Between runs, the client shows a text room for where the party stands (the location's description, "you can see…" the interactables and instances it can reach, and the events on offer); challenges are entered through interactables; world events run as on the web, loot events and listeners included, and ask what they ask on a screen of their own.
 
-| Not exported yet | What happens in the client |
+| Not there yet | What happens in the client |
 | --- | --- |
-| World events (an interactable's events, loot that triggers events, always-available events, choosing a starter, triggered challenges…) | They don't happen. A story that moves forward through world events stops where the first one would have fired. |
+| The roster and equipment screens (world effects that open them) | The event is refused with a notice; nothing changes. |
 | Room scenes | Every location is the text room for now. |
 | Saving | One world per session; closing the game loses it. |
 
@@ -104,7 +104,5 @@ Exporting again is always safe: run step 5 and copy again (step 6) after editing
 *Pallet Town Episode* leans on what is not exported yet, so expect only part of it. Checked against the dev database on 2026-12-07:
 
 * **Before exporting,** run step 4. It fills the slugs of what was seeded before slugs were automatic, actions and obstacles included (53 on 2026-12-08). The story tags and challenge-type tags only warn.
-* **What plays:** the forced opening (Oak asks boy or girl) with *The Trainer* as the starting party.
-* **What doesn't:** picking a starter is three world events on the lab table (they add the Pokémon to the party and trigger the battle), so it doesn't happen: the lab table offers nothing yet. Later challenges are offered through their interactables if their gates hold for the party as it is, without a Pokémon. Text that names the starter (`{c.player.mon}`) is shown as written, because the variable was never set. The ending and the Pokémon Center are world events too.
-
-It shows how the screens handle real content (long messages, variants, tags, obstacles, powers) more than it plays the episode. The episode will play through once world events are in the export: the next layer of the roadmap (step 4b).
+* **What plays** (checked headless on 2026-12-08): the forced opening, Oak asking your name and your rival's, the three Pokéballs on the lab table, the forced rival battle the one you take leads to, and what the episode tells after it.
+* **Rooms** are still text: the lab is its description and a list.

@@ -52,6 +52,16 @@ func refusal_text(refusal: String) -> String:
 			return tr("That challenge is not in this game.")
 		CERefusal.CHALLENGE_UNAVAILABLE:
 			return tr("That challenge is not open to this party.")
+		CERefusal.UNKNOWN_EVENT:
+			return tr("That event is not in this game.")
+		CERefusal.EVENT_UNAVAILABLE:
+			return tr("That cannot happen here, or not now.")
+		CERefusal.EVENT_REJECTED:
+			return tr("That could not happen: nothing changed.")
+		CERefusal.NO_EVENT_WAITING:
+			return tr("Nothing is waiting for an answer.")
+		CERefusal.EVENT_UNSUPPORTED:
+			return tr("This event needs a screen the template does not have yet (a roster or equipment screen).")
 		CERefusal.UNKNOWN_INTERACTABLE:
 			return tr("That is not in this game.")
 		CERefusal.INTERACTABLE_UNAVAILABLE:
