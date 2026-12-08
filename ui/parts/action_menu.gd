@@ -26,6 +26,6 @@ func _update() -> void:
 	for action: CEAction in run.active_actions:
 		if leave_out.has(action.slug):
 			continue
-		var button := GameScreen.choice(GameText.label(stage.flow.data, run, action.name), stage.choose_action.bind(action.id))
+		var button := GameScreen.choice(GameText.label(stage.flow.data, run, action.display_name), stage.choose_action.bind(action.id))
 		add_child(button)
 		_buttons.append(button)

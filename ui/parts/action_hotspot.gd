@@ -7,8 +7,8 @@ extends TextureButton
 ##
 ## Give it pictures in the Inspector (Textures: Normal, Hover, Disabled…),
 ## or none at all to make an invisible click area over the background. Its
-## tooltip is the action's name. Connect [signal BaseButton.pressed] for a
-## sound or an animation of your own.
+## tooltip is the action's name as the player sees it. Connect
+## [signal BaseButton.pressed] for a sound or an animation of your own.
 
 enum WhenUnavailable {
 	HIDE, ## Hidden while the action is not on offer.
@@ -40,7 +40,7 @@ func _update() -> void:
 	var offered := _action != null and not (run.finished or run.dead or run.completed) and run.active_actions.has(_action)
 	disabled = not offered
 	visible = offered or when_unavailable == WhenUnavailable.DISABLE
-	tooltip_text = GameText.label(_stage.flow.data, run, _action.name) if _action != null else ""
+	tooltip_text = GameText.label(_stage.flow.data, run, _action.display_name) if _action != null else ""
 
 
 func _on_pressed() -> void:

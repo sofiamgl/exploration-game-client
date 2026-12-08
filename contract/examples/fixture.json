@@ -335,6 +335,7 @@
                     "id": 62,
                     "name": "Rest",
                     "slug": "rest",
+                    "displayName": "Rest",
                     "actionTypes": [],
                     "progress": 0,
                     "active": true,
@@ -392,6 +393,7 @@
                     "id": 63,
                     "name": "Sprint",
                     "slug": "sprint",
+                    "displayName": "Make a dash for the ridge, {c.bram}!",
                     "actionTypes": [],
                     "progress": 2,
                     "active": false,
@@ -419,6 +421,7 @@
                     "id": 61,
                     "name": "Climb",
                     "slug": "climb",
+                    "displayName": "Climb",
                     "actionTypes": [
                         20
                     ],

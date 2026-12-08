@@ -139,11 +139,12 @@ func test_the_stage_stays_up_across_actions_and_its_parts_redraw() -> void:
 	var main := _main()
 	var stage: ChallengeStage = main.call("current_screen")
 	var flow: GameFlow = main.get("flow")
-	_button(stage.get_node("%Actions"), flow.data.action(REST).name).pressed.emit()
+	_button(stage.get_node("%Actions"), flow.data.action(REST).display_name).pressed.emit()
 	main.call("show_screen")
 	assert_eq(main.call("current_screen"), stage, "the same stage, refreshed")
 	assert_eq(flow.run().turns_played, 1)
-	assert_false(_texts(stage.get_node("%Actions")).has(flow.data.action(REST).name), "Rest is once-only: the menu redrew without it")
+	assert_false(_texts(stage.get_node("%Actions")).has(flow.data.action(REST).display_name), "Rest is once-only: the menu redrew without it")
+	assert_true(_texts(stage.get_node("%Actions")).has("Make a dash for the ridge, Bram!"), "Sprint, unlocked, as the player sees it: its display name, variables filled")
 	main.free()
 
 
@@ -152,7 +153,7 @@ func test_the_stage_lists_the_actions_and_hides_abandon_when_forced() -> void:
 	var stage := _mount(load(STAGE), flow)
 	var expected: PackedStringArray = []
 	for action: CEAction in flow.run().active_actions:
-		expected.append(action.name)
+		expected.append(action.display_name)
 	assert_eq(_texts(stage.get_node("%Actions")), expected)
 	assert_false((stage.get_node("%Abandon") as Button).visible, "a forced run cannot be abandoned")
 	assert_eq((stage.get_node("%Title") as Label).text, flow.run().challenge.name)
@@ -164,7 +165,7 @@ func test_an_action_with_powers_asks_first_and_plays_what_was_chosen() -> void:
 	var stage: ChallengeStage = _mount(load(STAGE), flow)
 	var picker: PowerPicker = stage.get_node("%PowerPicker")
 	assert_eq(stage.power_picker, picker, "the stage's own picker registered itself")
-	_button(stage.get_node("%Actions"), flow.data.action(CLIMB).name).pressed.emit()
+	_button(stage.get_node("%Actions"), flow.data.action(CLIMB).display_name).pressed.emit()
 	assert_true(picker.visible, "the picker opens")
 	assert_eq(flow.run().turns_played, 0, "nothing is played before confirming")
 	assert_eq(picker.chosen_powers(), [], "no power is chosen at first")
@@ -183,7 +184,7 @@ func test_a_stage_without_a_power_picker_gets_the_default() -> void:
 	var stage: ChallengeStage = _mount(load(STAGE), flow)
 	stage.get_node("%PowerPicker").free()
 	stage.power_picker = null
-	_button(stage.get_node("%Actions"), flow.data.action(CLIMB).name).pressed.emit()
+	_button(stage.get_node("%Actions"), flow.data.action(CLIMB).display_name).pressed.emit()
 	assert_not_null(stage.power_picker)
 	assert_true(stage.power_picker.visible)
 	stage.free()

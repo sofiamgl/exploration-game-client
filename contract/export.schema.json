@@ -236,11 +236,12 @@
     },
     "action": {
       "type": "object", "additionalProperties": false,
-      "required": ["id", "name", "slug", "actionTypes", "progress", "active", "startCoolingDown", "cooldown", "maxUses", "displayPriority", "resetStats", "statEffects", "tagEffects", "grantedTags", "removedTags", "lockActions", "unlockActions", "activatedObstacles", "deactivatedObstacles", "prerequisites", "message"],
+      "required": ["id", "name", "slug", "displayName", "actionTypes", "progress", "active", "startCoolingDown", "cooldown", "maxUses", "displayPriority", "resetStats", "statEffects", "tagEffects", "grantedTags", "removedTags", "lockActions", "unlockActions", "activatedObstacles", "deactivatedObstacles", "prerequisites", "message"],
       "properties": {
         "id": { "$ref": "#/definitions/id" },
         "name": { "type": "string", "description": "A label: takes variables." },
         "slug": { "$ref": "#/definitions/challengeSlug" },
+        "displayName": { "type": "string", "description": "What the player is shown: a label, takes variables. The name when the author gave no display name; the name is the author's own." },
         "actionTypes": { "$ref": "#/definitions/ids" },
         "progress": { "type": "integer" },
         "active": { "type": "boolean", "description": "Available from the start." },
