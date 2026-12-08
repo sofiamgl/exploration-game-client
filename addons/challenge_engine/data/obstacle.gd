@@ -5,6 +5,8 @@ extends RefCounted
 var id: int
 ## A label: takes variables.
 var name: String
+## Unique among the challenge's obstacles: how a stage's hotspots and reactions name it.
+var slug: String
 ## Active from the start.
 var active: bool
 ## Each 0 for none.
@@ -27,6 +29,7 @@ static func from_dict(d: Dictionary) -> CEObstacle:
 	var o := CEObstacle.new()
 	o.id = int(d["id"])
 	o.name = CEJson.to_str(d["name"])
+	o.slug = CEJson.to_str(d["slug"])
 	o.active = d["active"]
 	o.progress_activation_condition = CEJson.to_int(d["progressActivationCondition"])
 	o.turn_activation_condition = CEJson.to_int(d["turnActivationCondition"])

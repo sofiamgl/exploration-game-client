@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": ["formatVersion", "rulesVersion", "exportedAt", "game", "stats", "tags", "actionTypes", "specialPowers", "characters", "parties", "challenges"],
   "properties": {
-    "formatVersion": { "const": 1, "description": "The shape of this JSON. Changes on any structural change." },
+    "formatVersion": { "const": 2, "description": "The shape of this JSON. Changes on any structural change." },
     "rulesVersion": { "type": "integer", "minimum": 1, "description": "The behaviour of the engine this was exported under. Changes when a rule changes on purpose." },
     "exportedAt": { "type": "string", "format": "date-time" },
     "game": { "$ref": "#/definitions/game" },
@@ -23,6 +23,7 @@
     "id": { "type": "integer", "minimum": 1 },
     "ref": { "description": "The id of an entity in this export, or null for none.", "oneOf": [{ "$ref": "#/definitions/id" }, { "type": "null" }] },
     "ids": { "type": "array", "items": { "$ref": "#/definitions/id" }, "uniqueItems": true, "description": "A set of ids, sorted ascending." },
+    "challengeSlug": { "description": "Unique among the challenge's actions, or among its obstacles; how a stage's reactions and hotspots point at it. Always set: the export requires it.", "type": "string", "pattern": "^[a-z0-9_]+$", "maxLength": 64 },
     "slug": { "description": "Unique per kind within the game; how text variables and the client's scenes point at it. Null only where the export allows (challenge and story tags).", "oneOf": [{ "type": "string", "pattern": "^[a-z0-9_]+$", "maxLength": 64 }, { "type": "null" }] },
     "optionalInt": { "oneOf": [{ "type": "integer" }, { "type": "null" }] },
     "noneOrPositive": { "description": "Null means none (the engine reads an empty value, 0 included, as none).", "oneOf": [{ "type": "integer", "not": { "const": 0 } }, { "type": "null" }] },
@@ -235,10 +236,11 @@
     },
     "action": {
       "type": "object", "additionalProperties": false,
-      "required": ["id", "name", "actionTypes", "progress", "active", "startCoolingDown", "cooldown", "maxUses", "displayPriority", "resetStats", "statEffects", "tagEffects", "grantedTags", "removedTags", "lockActions", "unlockActions", "activatedObstacles", "deactivatedObstacles", "prerequisites", "message"],
+      "required": ["id", "name", "slug", "actionTypes", "progress", "active", "startCoolingDown", "cooldown", "maxUses", "displayPriority", "resetStats", "statEffects", "tagEffects", "grantedTags", "removedTags", "lockActions", "unlockActions", "activatedObstacles", "deactivatedObstacles", "prerequisites", "message"],
       "properties": {
         "id": { "$ref": "#/definitions/id" },
         "name": { "type": "string", "description": "A label: takes variables." },
+        "slug": { "$ref": "#/definitions/challengeSlug" },
         "actionTypes": { "$ref": "#/definitions/ids" },
         "progress": { "type": "integer" },
         "active": { "type": "boolean", "description": "Available from the start." },
@@ -270,10 +272,11 @@
     },
     "obstacle": {
       "type": "object", "additionalProperties": false,
-      "required": ["id", "name", "active", "progressActivationCondition", "turnActivationCondition", "randomChanceActivationCondition", "prerequisite", "cancellationCondition", "statEffects", "tagEffects", "grantedTags", "removedTags", "activationMessage", "effectMessage", "deactivationMessage"],
+      "required": ["id", "name", "slug", "active", "progressActivationCondition", "turnActivationCondition", "randomChanceActivationCondition", "prerequisite", "cancellationCondition", "statEffects", "tagEffects", "grantedTags", "removedTags", "activationMessage", "effectMessage", "deactivationMessage"],
       "properties": {
         "id": { "$ref": "#/definitions/id" },
         "name": { "type": "string", "description": "A label: takes variables." },
+        "slug": { "$ref": "#/definitions/challengeSlug" },
         "active": { "type": "boolean", "description": "Active from the start." },
         "progressActivationCondition": { "$ref": "#/definitions/noneOrPositive" },
         "turnActivationCondition": { "$ref": "#/definitions/noneOrPositive" },

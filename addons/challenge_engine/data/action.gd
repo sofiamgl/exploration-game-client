@@ -5,6 +5,8 @@ extends RefCounted
 var id: int
 ## A label: takes variables.
 var name: String
+## Unique among the challenge's actions: how a stage's hotspots and reactions name it.
+var slug: String
 var action_types: Array[int]
 var progress: int
 ## Available from the start.
@@ -35,6 +37,7 @@ static func from_dict(d: Dictionary) -> CEAction:
 	var a := CEAction.new()
 	a.id = int(d["id"])
 	a.name = CEJson.to_str(d["name"])
+	a.slug = CEJson.to_str(d["slug"])
 	a.action_types = CEJson.ids(d["actionTypes"])
 	a.progress = int(d["progress"])
 	a.active = d["active"]

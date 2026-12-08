@@ -1,5 +1,5 @@
 {
-    "formatVersion": 1,
+    "formatVersion": 2,
     "rulesVersion": 1,
     "exportedAt": "2026-12-02T12:00:00Z",
     "game": {
@@ -334,6 +334,7 @@
                 {
                     "id": 62,
                     "name": "Rest",
+                    "slug": "rest",
                     "actionTypes": [],
                     "progress": 0,
                     "active": true,
@@ -390,6 +391,7 @@
                 {
                     "id": 63,
                     "name": "Sprint",
+                    "slug": "sprint",
                     "actionTypes": [],
                     "progress": 2,
                     "active": false,
@@ -416,6 +418,7 @@
                 {
                     "id": 61,
                     "name": "Climb",
+                    "slug": "climb",
                     "actionTypes": [
                         20
                     ],
@@ -463,6 +466,7 @@
                 {
                     "id": 70,
                     "name": "Rockfall",
+                    "slug": "rockfall",
                     "active": false,
                     "progressActivationCondition": null,
                     "turnActivationCondition": null,
@@ -502,6 +506,7 @@
                 {
                     "id": 71,
                     "name": "Gale",
+                    "slug": "gale",
                     "active": true,
                     "progressActivationCondition": 3,
                     "turnActivationCondition": null,
