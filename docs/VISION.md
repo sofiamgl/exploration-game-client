@@ -32,7 +32,8 @@ In Godot terms:
 ### Rooms (exploring)
 
 * A **location** (a location tag) is a **room scene**: a top-down 2D map by default (Godot's TileMap), where the player's party walks around.
-* An **interactable** is a node placed in the room (`InteractableNode`, `@export slug`, under an `Area2D`). Walking up to it and pressing the interact key opens what it offers: its challenges and world events. Populations decide how many there are, and which are present.
+* An **interactable** is a node placed in the room (`InteractableNode`, `@export slug`, under an `Area2D`). Walking up to it and pressing the interact key opens what it offers: its challenges and world events.
+* **Populated interactables** (three goblins in the cave: one generic interactable, several instances, decided by the place's populations in the backend) are placed by a **spawner** node: it names the interactable by slug, holds marker points, and puts one copy of a scene per instance standing there. The backend's count stays the truth: change it in the admin and the room follows.
 * A location with no room scene opens a generic text room: its place description and a "you can see…" list. This is the text fallback.
 
 **How an interactable is triggered** is set on its node in Godot (`@export var trigger`), not in the backend:
@@ -50,6 +51,8 @@ In Godot terms:
 The first touch plays the lock challenge; once it is won, the same touch takes the party down. If a touch finds no open option, nothing happens; in a debug build it also logs which prerequisites failed. If it finds more than one, that is an authoring slip: the game falls back to the menu, and a debug build warns. The backend cannot check this on export, because it doesn't know which interactables are touch-triggered, and whether two prerequisites can hold at once depends on play.
 
 **Changing rooms.** When the party's location changes, the client opens that location's room scene. It puts the party at an arrival marker (`@export var from_location`: "arriving from the hall, appear here"), or at the room's default spawn point.
+* **Only the party's leader walks** (one sprite). Later, possibly a "party" sprite that falls back to the first character, and a way to keep helper characters (a character used only to hold powers or parts) from ever being drawn.
+* **Locations connect only through doors.** A world map, if a game wants one, is authored in the backend (for example a challenge whose actions move the party, gated by "been there before"), never client logic. The client's only say is where the party appears when it arrives.
 * Top-down is the default; side view or point-and-click are games' own choices, made by replacing the player and room nodes.
 
 ### Challenge stages (a challenge being played)
@@ -90,14 +93,15 @@ The roadmap's step 6 widens the engine in layers. With this target, the presenta
 1. **Parts and the default stage.** Split today's screens into independent parts, and make the challenge screen the default stage made of them. Cheapest now, while the screens are small. Add the journal. *(Done: ARCHITECTURE.md → Screens.)*
 2. **Step events** on the client (before/after comparison), and the first reactions. *(Done: `ShowWhen`, `ReactTo`, `ProgressFollower`; ARCHITECTURE.md → Screens.)*
 3. **Slugs for actions and obstacles** in the backend and the export, then hotspots and reactions bound to them (`ReactTo` an action played, `ShowWhen` an obstacle is active). One sample custom stage in the template, to prove the pattern and to copy from. *(Done: formatVersion 2; `ActionHotspot`; the sample stage, `examples/challenges/pass.tscn`.)*
-4. **Interactables, places and world events** in the export and the port, then rooms: the top-down player, interactable nodes (interact and touch triggers), the generic text room. Then a **friendly HTML guide** for authors: building a room scene for a place, placing interactables in it, doors between rooms.
-5. **World-event inputs, saving, menus.**
+4. **Interactables, places and world events**, in three parts:
+   * **4a.** Interactables and places in the export and the port (gating, context tags, instances), and the generic text room.
+   * **4b.** World events in the export and the port: loot events, listeners, triggered challenges, messages, and the **simple inputs** (type a text, choose a party, choose who leaves a full party) with plain default screens. The roster and equipment screens wait for step 5; until then an event that needs one is refused clearly.
+   * **4c.** Rooms: the top-down leader, interactable nodes (interact and touch triggers), spawners, doors and arrival markers. Then a **friendly HTML guide** for authors: building a room scene for a place, placing interactables in it, doors between rooms.
+5. **The roster and equipment screens, saving, menus.**
 
 Art stays placeholder throughout. Each game replaces it.
 
 ## Still open
 
-* **Connections between locations.** Doors are interactables with a move event (above), so the backend knows each door's target. Whether it should also hold a map of locations (to draw a world map, or to check that every door leads somewhere) is open.
-* **Party on the map.** Does the whole party walk (followers), or one leader sprite?
 * **Combat feel.** Does any challenge want real-time input (timing, dodging), or are all choices turn-based menus and hotspots? This template assumes turn-based.
 * **Editor helpers.** Later, a small editor plugin could offer slug pickers (a dropdown of the export's challenges instead of typing a slug). Not before the patterns settle.
