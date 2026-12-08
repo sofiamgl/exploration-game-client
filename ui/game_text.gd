@@ -30,6 +30,22 @@ static func messages(data: CEGameData, raw: Variant) -> Array[Dictionary]:
 	return CEStaticTextVariables.new(data).fill_messages(shown)
 
 
+## An interactable (or one instance of it) as the player calls it: its
+## display name with the variables filled from how it stands in the world,
+## and the instance's number when its population has more than one
+## ("Goblin 2"), as the web runner's setup lists them.
+static func interactable_label(engine: CEEngine, template: CEInteractable, key: String = "") -> String:
+	var world := engine.current_world()
+	var text := template.display_name
+	if text.contains("{"):
+		text = CETextVariables.for_world(world, engine.random, world.interactable_by_model(template, key)).fill(text)
+		text = CEStaticTextVariables.new(engine.data).fill(text)
+	var line := engine.populations.population_of(template, key)
+	if line != null and line.count > 1:
+		text += " %d" % int(CEPlace.number_in(key))
+	return text
+
+
 ## A tag as the player reads it.
 static func tag_name(data: CEGameData, tag_id: int) -> String:
 	var tag := data.tag(tag_id)

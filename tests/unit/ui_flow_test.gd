@@ -210,14 +210,84 @@ func test_a_game_can_keep_the_journal_closed() -> void:
 	stage.free()
 
 
-func test_the_setup_screen_offers_the_open_challenges_and_starts_when_ready() -> void:
+const SETUP := "res://ui/screens/setup_screen.tscn"
+const HERMIT := 90
+const HAGGLE := 65
+
+
+## Setup between runs, after the forced opening was won.
+func _between_runs() -> GameFlow:
 	var flow := _flow()
 	_play_to_the_end(flow)
 	flow.continue_run()
-	var screen := _mount(load("res://ui/screens/setup_screen.tscn"), flow)
-	assert_eq(_texts(screen.get_node("%Challenges")), PackedStringArray([flow.data.challenge(CHALLENGE).name]))
-	assert_true((screen.get_node("%Start") as Button).disabled, "no challenge chosen yet")
+	return flow
+
+
+func _messages(container: Node) -> PackedStringArray:
+	var texts: PackedStringArray = []
+	for label in container.find_children("*", "RichTextLabel", true, false):
+		texts.append((label as RichTextLabel).text)
+	return texts
+
+
+func test_the_text_room_tells_where_the_party_is_and_what_it_can_see() -> void:
+	var flow := _between_runs()
+	var screen := _mount(load(SETUP), flow)
+	assert_eq((screen.get_node("%Location") as Label).text, "The old forest")
+	assert_eq(_messages(screen.get_node("%Description")), PackedStringArray(["Tall pines all around.", "The pass looms above."]), "a variant: the pass is crossed")
+	assert_eq(_texts(screen.get_node("%Things")), PackedStringArray(["The calm hermit", "Wolf 1", "Wolf 2"]), "the warden wants gold; the ghost is not there")
+	assert_false((screen.get_node("%Encounter") as Control).visible)
+	assert_true((screen.get_node("%Start") as Button).disabled, "nothing chosen yet")
 	assert_true((screen.get_node("%Story") as Control).visible, "the opening left a story tag")
+	assert_eq((screen.get_node("%PartyBox") as Control).visible, flow.shortcuts(), "once a party leads, the party picker is a shortcut")
+	screen.free()
+
+
+func test_walking_up_to_the_hermit_offers_his_challenges_and_walking_away_leaves() -> void:
+	var flow := _between_runs()
+	var screen := _mount(load(SETUP), flow)
+	_button(screen.get_node("%Things"), "The calm hermit").pressed.emit()
+	screen.free()
+
+	screen = _mount(load(SETUP), flow)
+	assert_true((screen.get_node("%Encounter") as Control).visible)
+	assert_eq((screen.get_node("%EncounterTitle") as Label).text, "The calm hermit")
+	assert_eq(_messages(screen.get_node("%EncounterMessages")), PackedStringArray(["He eyes your rope."]))
+	var both := PackedStringArray([flow.data.challenge(CHALLENGE).name, flow.data.challenge(HAGGLE).name])
+	assert_eq(_texts(screen.get_node("%EncounterChallenges")), both, "two open: the party picks")
+	assert_true((screen.get_node("%Start") as Button).disabled)
+	_button(screen.get_node("%EncounterChallenges"), flow.data.challenge(HAGGLE).name).pressed.emit()
+	screen.free()
+
+	screen = _mount(load(SETUP), flow)
+	assert_false((screen.get_node("%Start") as Button).disabled)
+	assert_eq((screen.get_node("%Chosen") as Label).text, flow.data.challenge(HAGGLE).name)
+	(screen.get_node("%Leave") as Button).pressed.emit()
+	screen.free()
+
+	screen = _mount(load(SETUP), flow)
+	assert_false((screen.get_node("%Encounter") as Control).visible)
+	assert_null(flow.run().interactable)
+	screen.free()
+
+
+func test_a_wolf_has_one_challenge_open_so_it_is_chosen_at_once() -> void:
+	var flow := _between_runs()
+	assert_true(flow.enter_interactable(93, "95:2").is_done())
+	var screen := _mount(load(SETUP), flow)
+	assert_eq((screen.get_node("%EncounterTitle") as Label).text, "Wolf 2")
+	assert_false((screen.get_node("%EncounterChallenges") as Control).visible, "no choice to make")
+	assert_false((screen.get_node("%Start") as Button).disabled)
+	assert_eq(flow.run().challenge.id, CHALLENGE)
+	screen.free()
+
+
+func test_the_developer_shortcuts_list_every_open_challenge_in_debug_builds() -> void:
+	var flow := _between_runs()
+	var screen := _mount(load(SETUP), flow)
+	assert_eq((screen.get_node("%Shortcuts") as Control).visible, flow.shortcuts())
+	if flow.shortcuts():
+		assert_eq(_texts(screen.get_node("%Challenges")), PackedStringArray([flow.data.challenge(CHALLENGE).name]))
 	screen.free()
 
 

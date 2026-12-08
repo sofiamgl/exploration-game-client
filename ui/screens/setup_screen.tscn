@@ -55,61 +55,140 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"Pages"
 
-[node name="Left" type="VBoxContainer" parent="Body/Pages"]
+[node name="Left" type="ScrollContainer" parent="Body/Pages"]
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_scroll_mode = 0
+
+[node name="Column" type="VBoxContainer" parent="Body/Pages/Left"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Story" type="VBoxContainer" parent="Body/Pages/Left"]
+[node name="Place" type="VBoxContainer" parent="Body/Pages/Left/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="StoryHeading" type="Label" parent="Body/Pages/Left/Story"]
+[node name="Location" type="Label" parent="Body/Pages/Left/Column/Place"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"HeaderMedium"
+text = "Somewhere"
+
+[node name="Description" type="VBoxContainer" parent="Body/Pages/Left/Column/Place"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Story" type="VBoxContainer" parent="Body/Pages/Left/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="StoryHeading" type="Label" parent="Body/Pages/Left/Column/Story"]
 layout_mode = 2
 theme_type_variation = &"HeaderSmall"
 text = "Your story so far"
 
-[node name="StoryTags" type="HFlowContainer" parent="Body/Pages/Left/Story"]
+[node name="StoryTags" type="HFlowContainer" parent="Body/Pages/Left/Column/Story"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="PartyHeading" type="Label" parent="Body/Pages/Left"]
+[node name="PartyBox" type="VBoxContainer" parent="Body/Pages/Left/Column"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HeaderMedium"
+
+[node name="PartyHeading" type="Label" parent="Body/Pages/Left/Column/PartyBox"]
+layout_mode = 2
+theme_type_variation = &"HeaderSmall"
 text = "Choose your party"
 
-[node name="Parties" type="VBoxContainer" parent="Body/Pages/Left"]
+[node name="Parties" type="VBoxContainer" parent="Body/Pages/Left/Column/PartyBox"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Right" type="VBoxContainer" parent="Body/Pages"]
+[node name="Right" type="ScrollContainer" parent="Body/Pages"]
 layout_mode = 2
 size_flags_horizontal = 3
-
-[node name="ChallengeHeading" type="Label" parent="Body/Pages/Right"]
-layout_mode = 2
-theme_type_variation = &"HeaderMedium"
-text = "What would you like to explore?"
-
-[node name="Scroll" type="ScrollContainer" parent="Body/Pages/Right"]
-layout_mode = 2
-size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Challenges" type="VBoxContainer" parent="Body/Pages/Right/Scroll"]
-unique_name_in_owner = true
+[node name="Column" type="VBoxContainer" parent="Body/Pages/Right"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="NoChallenges" type="Label" parent="Body/Pages/Right"]
+[node name="SeeHeading" type="Label" parent="Body/Pages/Right/Column"]
+layout_mode = 2
+theme_type_variation = &"HeaderMedium"
+text = "You can see"
+
+[node name="Things" type="VBoxContainer" parent="Body/Pages/Right/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="NothingHere" type="Label" parent="Body/Pages/Right/Column"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_type_variation = &"EmptyNote"
-text = "Nothing is open to this party right now."
+text = "Nothing here the party can reach right now."
 autowrap_mode = 3
 
-[node name="Start" type="Button" parent="Body/Pages/Right"]
+[node name="Encounter" type="VBoxContainer" parent="Body/Pages/Right/Column"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 8
+
+[node name="Rule" type="HSeparator" parent="Body/Pages/Right/Column/Encounter"]
+layout_mode = 2
+
+[node name="EncounterTitle" type="Label" parent="Body/Pages/Right/Column/Encounter"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"HeaderMedium"
+text = "Someone"
+autowrap_mode = 3
+
+[node name="EncounterMessages" type="VBoxContainer" parent="Body/Pages/Right/Column/Encounter"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="EncounterChallenges" type="VBoxContainer" parent="Body/Pages/Right/Column/Encounter"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Leave" type="Button" parent="Body/Pages/Right/Column/Encounter"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Walk away"
+flat = true
+
+[node name="Shortcuts" type="VBoxContainer" parent="Body/Pages/Right/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Rule" type="HSeparator" parent="Body/Pages/Right/Column/Shortcuts"]
+layout_mode = 2
+
+[node name="ShortcutsHeading" type="Label" parent="Body/Pages/Right/Column/Shortcuts"]
+layout_mode = 2
+theme_type_variation = &"HeaderSmall"
+text = "Every open challenge (developer shortcut)"
+autowrap_mode = 3
+
+[node name="Challenges" type="VBoxContainer" parent="Body/Pages/Right/Column/Shortcuts"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Footer" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+alignment = 2
+
+[node name="Chosen" type="Label" parent="Body/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"FieldLabel"
+
+[node name="Start" type="Button" parent="Body/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
 text = "Start"

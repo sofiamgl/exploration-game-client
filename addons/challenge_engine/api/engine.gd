@@ -338,6 +338,16 @@ func _enter_triggered_challenge(challenge_id: int, ignore_gating: bool, force_pl
 	return true
 
 
+## What the interactable the current run is entered through says as the
+## party walks up, read now (empty when it is at none). Once a challenge is
+## selected through it, the same text opens the run's messages.
+func encounter_messages() -> Array[Dictionary]:
+	var run := current_run()
+	if run == null:
+		return [] as Array[Dictionary]
+	return _interactable_messages(run)
+
+
 ## Where the world's active party stands, told in text (CurrentPlace): its
 ## location's name and its place's description (none without a place), read
 ## as a message between runs. Null with no world, no active party, or one

@@ -52,6 +52,10 @@ func refusal_text(refusal: String) -> String:
 			return tr("That challenge is not in this game.")
 		CERefusal.CHALLENGE_UNAVAILABLE:
 			return tr("That challenge is not open to this party.")
+		CERefusal.UNKNOWN_INTERACTABLE:
+			return tr("That is not in this game.")
+		CERefusal.INTERACTABLE_UNAVAILABLE:
+			return tr("The party cannot reach that right now.")
 		CERefusal.RUN_FINISHED:
 			return tr("This run is over: continue before choosing again.")
 		CERefusal.RUN_IN_PROGRESS:

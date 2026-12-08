@@ -76,6 +76,37 @@ func select_challenge(challenge_id: int) -> CEStepResult:
 	return engine.select_challenge(challenge_id)
 
 
+## Walks up to an interactable, or to one instance of it ([param key]).
+func enter_interactable(interactable_id: int, key: String = "") -> CEStepResult:
+	return engine.enter_interactable(interactable_id, key)
+
+
+func leave_interactable() -> CEStepResult:
+	return engine.leave_interactable()
+
+
+## Picks a challenge straight from the list of every open one (a developer
+## shortcut): that leaves the encounter, as in the web runner.
+func select_challenge_directly(challenge_id: int) -> CEStepResult:
+	var left := engine.leave_interactable()
+	return left if not left.is_done() else engine.select_challenge(challenge_id)
+
+
+## Whether the game's developer shortcuts are on: only in debug builds.
+func shortcuts() -> bool:
+	return data.game.developer_shortcuts and OS.is_debug_build()
+
+
+## Where the party stands: {name, messages}, or null (see CEEngine.place()).
+func place() -> Variant:
+	return engine.place()
+
+
+## What the interactable the party is at says, ready to show.
+func encounter_messages() -> Array[Dictionary]:
+	return GameText.messages(data, engine.encounter_messages())
+
+
 ## Whether Start can open the challenge screen: a party leads and a challenge is chosen.
 func can_enter() -> bool:
 	var current := run()
