@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/rooms/interactable_node.gd" id="1_node"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_reach"]
+radius = 30.0
+
+[node name="Thing" type="Area2D" node_paths=PackedStringArray("name_label")]
+script = ExtResource("1_node")
+name_label = NodePath("Name")
+
+[node name="Reach" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_reach")
+
+[node name="Body" type="Polygon2D" parent="."]
+color = Color(0.55, 0.72, 0.95, 1)
+polygon = PackedVector2Array(0, -16, 16, 0, 0, 16, -16, 0)
+
+[node name="Name" type="Label" parent="."]
+offset_left = -80.0
+offset_top = -42.0
+offset_right = 80.0
+offset_bottom = -19.0
+horizontal_alignment = 1
+theme_type_variation = &"RoomName"

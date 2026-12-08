@@ -16,8 +16,6 @@ addons/challenge_engine/   The engine port. Pure logic: RefCounted classes, no n
   api/                       CEEngine: the engine's operations, the same steps a recorded playthrough scripts, and
                              the refusals they can answer with (CERefusal).
   random/                    CERandomSource: real randomness in play, values a script gives in tests.
-bridge/                    (later) Small nodes that bind scenes to engine data by slug: an interactable node with an
-                           @export slug (works under Area2D or Area3D), a registry of location slug → map scene.
 ui/                        The template's interface. main.tscn is the entry scene: it loads the game, shows the
                            flow's screen, and holds the journal overlay.
   game_flow.gd               GameFlow: which screen the player is on, the steps screens take, the journal (no nodes).
@@ -31,12 +29,17 @@ ui/                        The template's interface. main.tscn is the entry scen
   widgets/                   Plain controls the parts use: a message (with placeholder portrait), a chip.
   reactions/                 Nodes that change a scene as the run moves: ShowWhen, ReactTo, ProgressFollower; and
                              RunChanges (what an action changed), Slugs (content by slug, typos reported).
+  rooms/                     Rooms: Room (the root of a room scene), RoomLeader, InteractableNode, InteractableSpawner,
+                             ArrivalPoint; the HUD (room_hud.tscn) and its parts; the default leader and a placeholder
+                             interactable (leader.tscn, thing.tscn).
   journal/                   Journal (what the game has said) and its overlay.
   theme/main_theme.tres      The one Theme every screen uses (set in Project Settings → GUI → Theme).
-game/                      The game's own scenes, bound by slug: challenges/<slug>.tscn (a stage), later rooms/….
-examples/                  The example game's scenes: challenges/pass.tscn, a sample stage to copy from. Only used
-                           when playing the contract's example game; a cloned game can delete the folder.
-art/placeholder/           (later) Placeholder art, meant to be replaced by each game.
+game/                      The game's own scenes, bound by slug: challenges/<challenge slug>.tscn (a stage),
+                           rooms/<location slug>.tscn (a room).
+examples/                  The example game's scenes: challenges/pass.tscn, a sample stage to copy from, and
+                           rooms/forest.tscn and summit.tscn, two rooms joined by a trail. Only used when playing the
+                           contract's example game; a cloned game can delete the folder.
+art/placeholder/           Placeholder art, meant to be replaced by each game: room_tiles (a tile sheet and its TileSet).
 save/                      (later) SaveManager: a world, in the save shape of the backend's sketch (2.5).
 data/                      The game being played: put an export here as game.json (`app:game:export`).
 contract/                  A copy of the backend's contract/ folder, pinned by contract.lock. Never edit it by
@@ -44,19 +47,20 @@ contract/                  A copy of the backend's contract/ folder, pinned by c
 tests/                     Headless tests: run_tests.gd runs every test_* method in tests/unit/*_test.gd.
   recorded/                  ScenarioPlayer: plays contract/recorded/* on the port and compares with the recording.
 tools/                     Shell scripts: a pinned Godot for headless runs, contract sync, the test runner.
-docs/                      This document; VISION.md (where the template is going); EXPORTING_A_GAME.md.
+docs/                      This document; VISION.md (where the template is going); EXPORTING_A_GAME.md;
+                           BUILDING_ROOMS.html (the guide for authors: room scenes, interactables, doors).
 ```
 
 `(later)` folders do not exist yet. They are created when their code arrives.
 
 ## Rules
 
-* **The engine never touches nodes.** Everything under `addons/challenge_engine/` extends `RefCounted` (or is static), so it runs headless, in tests, and the same way in 2D or 3D. Scenes talk to it through `bridge/` and the UI. Switching the template to 3D means replacing the map and bridge nodes, nothing else.
+* **The engine never touches nodes.** Everything under `addons/challenge_engine/` extends `RefCounted` (or is static), so it runs headless, in tests, and the same way in 2D or 3D. Scenes talk to it through the UI. Switching the template to 3D means replacing the room nodes (`ui/rooms/`), nothing else.
 * **The engine API is made of steps, not coroutines.** An operation returns a result ("here is what happened", "this needs input", "refused because…"). The UI may `await` its own signals on top, but the engine itself never waits. The conformance runner drives the same API that the UI does.
 * **Behaviour comes from the backend.** The PHP engine is the reference. A rule is ported to match it, never improved in place. A port that disagrees with a recorded playthrough is wrong until the backend says otherwise (`rulesVersion`).
 * **The export is read as written.** Lists stay in their order (never re-sort: `sort_custom` is not stable), and empty values keep the meaning the export gives them. Godot's JSON parser returns every number as a float, so integers are read with `int()` (`CEJson`).
 * **Scenes bind by slug, never by id.** Ids are database ids and change between databases. Slugs are stable, and the backend refuses to export a game missing one the client needs.
-* **Text fallbacks everywhere.** A location without a scene opens a generic text room (its place description and populations). An interactable without a node shows in a "you can see…" list. Art replaces text one piece at a time.
+* **Text fallbacks everywhere.** A location without a room scene opens the generic text room (its place description, "you can see…" what the party can reach). Art replaces text one piece at a time.
 * **Static typing throughout.** Typed variables, typed arrays and dictionaries, `class_name` for shared classes. Engine classes are prefixed `CE` so they don't collide with a game's own classes.
 
 ## Porting from the backend
@@ -87,7 +91,15 @@ A rule the backend changes on purpose bumps its `rulesVersion` and re-records; t
   * `ProgressFollower`: a `PathFollow2D` that moves along its path with progress (the climber on the mountain).
   * A stage's **Hold Before Results** keeps it up for a few seconds after the last action, so its reactions are seen.
 * **Hotspots.** An `ActionHotspot` is one action as something to click in the scene: a `TextureButton` (its pictures set in the Inspector, or none for an invisible area over the background) that plays its action by slug, after the power picker as the menu would. It hides, or shows disabled, while the action is not on offer. An `ActionMenu`'s **Leave Out** lists the actions a stage offers some other way.
-* **The generic text room** (`setup_screen`): where the party stands, in words, until room scenes exist (and later for any location without one). The location and its place's description (read between runs: `CEEngine.place()`), "you can see…" the interactables and instances the party can walk up to (labelled from how each stands in the world, numbered when a place holds several: `GameText.interactable_label()`), then the one it is at: what it says, its challenges when there is a choice, and *Walk away*. The party picker shows only while no party leads, and, like a list of every open challenge, with the game's developer shortcuts on in a debug build.
+* **Rooms.** Between runs, `main.gd` opens `res://game/rooms/<location slug>.tscn` for the party's location (the example game: `res://examples/rooms/`; `main.tscn`'s **Rooms** overrides the folder), and the text room when there is none, no party leads, or the developer shortcut asked for it (`GameFlow.text_room`). Its root is a `Room` (a `GameScreen`): it stays up while the party stays in the location, refreshing after each step, and a door that moves the party builds the next room. The guide for authors is `docs/BUILDING_ROOMS.html`.
+  * **The room reads the engine, never keeps state of its own.** The encounter menu is open while the run is at an interactable here with a choice to make; walking up to one that offers a single thing does it at once; the run is walked away from when the party is at a touch interactable, at one with a single thing to do (just done), or at one not in this room (a door moved the party). So a room rebuilt after an event's question or a challenge shows the same thing.
+  * `RoomLeader` (a `CharacterBody2D`): the active party's first member, walked with the move actions; the interact action uses the nearest `InteractableNode` it stands by. Its look is whatever is under it; a room without one gets `ui/rooms/leader.tscn`.
+  * `InteractableNode` (an `Area2D`, by slug): shown, and noticing the leader, only while the engine offers it (`offered()`: active, here, prerequisite). **Interact** (the default) or **Touch** (fires on stepping on it, never a menu: its one open option, or the one named in **Fires**; with none open nothing happens and a debug build prints why; with several, a menu and a warning). Touches count only a few physics frames after the room opens, and again only once the leader has stepped off: arriving on a door does not fire it.
+  * `InteractableSpawner` (by slug): one copy of its scene per instance offered, instance *n* at its *n*-th `Marker2D` child (by the instance's number, so one stays put when another goes).
+  * `ArrivalPoint` (a `Marker2D`): where the leader appears, by the location slug it arrives from, or the default one. Back from a challenge or an event, the leader stands where they were (`GameFlow.leader_spot`, kept per location shown).
+  * The HUD (`ui/rooms/room_hud.tscn`, in a `CanvasLayer`) is parts like any screen's: the location's name (`LocationName`), news with an OK button (`WorldNews`, which shows what is new after each step on a screen that stays up), the always-available events (`ThingsToDo`), the interact prompt (`InteractPrompt`), the encounter menu (`EncounterMenu`), the notice, the journal button and the developer toggle to the text room (`TextRoomToggle`).
+  * A `Camera2D` under the leader (off in the default) scrolls a room larger than the screen; the journal sits in its own canvas layer so it is not moved, and the screen is paused while the journal is open.
+* **The generic text room** (`setup_screen`): where the party stands, in words, for any location without a room scene. The location and its place's description (read between runs: `CEEngine.place()`), "you can see…" the interactables and instances the party can walk up to (labelled from how each stands in the world, numbered when a place holds several: `GameText.interactable_label()`), then the one it is at: what it says, its challenges when there is a choice, and *Walk away*. The party picker shows only while no party leads, and, like a list of every open challenge, with the game's developer shortcuts on in a debug build.
 * **World events.** The text room offers the events always available ("Things to do") and those of the interactable the party is at. While an event waits on the player, its question is the screen (`GameFlow.Screen.EVENT`, `event_screen`): a text to type (asked again, with why, when it does not do), a party to lead, or who leaves a full party. The roster and equipment screens are not built yet: the engine refuses an event that reaches one (`event-unsupported`). What events said waits as news for the next text room or results screen (a `WorldNews` part, once) and goes into the journal; a forced challenge opens with it instead.
 * **The engine reloads its world.** Every operation ends by writing the world and reading it back (`CEWorldSave.restore()`), as the backend does at the end of every request: lists keep the backend's order, and a world event that stops to ask, or is rejected, leaves the world as it was.
 * **The journal.** `GameFlow` records each challenge's situation as it opens and what every action caused (`Journal`), whether or not the player can read it. The overlay opens with a `JournalButton` part or the `open_journal` input action (J). `main.tscn`'s **Journal Openable** turns both off.

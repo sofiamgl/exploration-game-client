@@ -62,12 +62,5 @@ func _answer(input: Dictionary) -> void:
 	step(flow.answer(input))
 
 
-## A character as the world calls it (a name it was given there, else its
-## template's). Read without bringing it into the world: a screen never
-## changes the world.
 func _character_name(character_id: int) -> String:
-	var template := flow.data.character(character_id)
-	for state: CECharacterState in flow.world().characters:
-		if state.character == template:
-			return str(state.text_value("name"))
-	return str(CECharacterState.template_text_value(template, "name"))
+	return GameText.character_name(flow.world(), flow.data, character_id)

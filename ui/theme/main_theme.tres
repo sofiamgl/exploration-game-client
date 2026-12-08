@@ -50,6 +50,17 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.4, 0.42, 0.48, 1)
 
+[sub_resource type="StyleBoxFlat" id="hud"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.1, 0.11, 0.13, 0.86)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [resource]
 default_font_size = 18
 Chip/base_type = &"PanelContainer"
@@ -65,6 +76,8 @@ FieldLabel/colors/font_color = Color(0.7, 0.72, 0.76, 1)
 HBoxContainer/constants/separation = 8
 HFlowContainer/constants/h_separation = 6
 HFlowContainer/constants/v_separation = 6
+HudPanel/base_type = &"PanelContainer"
+HudPanel/styles/panel = SubResource("hud")
 HeaderLarge/base_type = &"Label"
 HeaderLarge/font_sizes/font_size = 30
 HeaderMedium/base_type = &"Label"
@@ -80,6 +93,12 @@ Portrait/styles/panel = SubResource("portrait")
 PortraitKey/base_type = &"Label"
 PortraitKey/colors/font_color = Color(0.7, 0.72, 0.76, 1)
 PortraitKey/font_sizes/font_size = 13
+Prompt/base_type = &"Label"
+Prompt/styles/normal = SubResource("hud")
+RoomName/base_type = &"Label"
+RoomName/colors/font_outline_color = Color(0, 0, 0, 1)
+RoomName/constants/outline_size = 5
+RoomName/font_sizes/font_size = 14
 ScreenMargin/base_type = &"MarginContainer"
 ScreenMargin/constants/margin_bottom = 28
 ScreenMargin/constants/margin_left = 40

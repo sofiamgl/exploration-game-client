@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building rooms</title>
+<style>
+  :root {
+    --ink: #23252b; --soft: #5b606b; --paper: #fbfaf7; --line: #e2dfd8;
+    --accent: #3d6b4a; --accent-soft: #e6efe8; --warn: #8a5a12; --warn-soft: #fbf1df;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 48px 24px 96px; }
+  h1 { font-size: 2.1rem; margin: 0 0 .2em; }
+  h2 { font-size: 1.45rem; margin: 2.4em 0 .5em; padding-top: .6em; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.1rem; margin: 1.6em 0 .4em; }
+  p.lead { font-size: 1.15rem; color: var(--soft); margin-top: 0; }
+  code, kbd { font: .9em ui-monospace, "Cascadia Code", Consolas, monospace; background: #efede7; padding: .1em .35em; border-radius: 4px; }
+  kbd { border: 1px solid #d3cfc5; border-bottom-width: 2px; background: #fff; }
+  ol.steps { counter-reset: step; list-style: none; padding-left: 0; }
+  ol.steps > li { counter-increment: step; position: relative; padding-left: 2.6em; margin: .9em 0; }
+  ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: .05em; width: 1.8em; height: 1.8em; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 600; font-size: .9em; display: flex; align-items: center; justify-content: center; }
+  .note, .tip { border-radius: 8px; padding: 12px 16px; margin: 1.2em 0; }
+  .tip { background: var(--accent-soft); border-left: 4px solid var(--accent); }
+  .note { background: var(--warn-soft); border-left: 4px solid var(--warn); }
+  .tip strong:first-child, .note strong:first-child { display: block; margin-bottom: .2em; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: .95em; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f1efe9; }
+  pre.tree { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; font: .88em/1.5 ui-monospace, Consolas, monospace; overflow-x: auto; }
+  nav.toc { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px 20px; margin: 1.6em 0; }
+  nav.toc ol { margin: .3em 0; padding-left: 1.3em; }
+  nav.toc a { color: var(--accent); text-decoration: none; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Building rooms</h1>
+<p class="lead">How to turn a location of your game into a place the party walks around in: painting it, putting people and things in it, and joining it to other rooms with doors. No code needed.</p>
+
+<nav class="toc">
+<ol>
+  <li><a href="#idea">The idea</a></li>
+  <li><a href="#slugs">Find your slugs</a></li>
+  <li><a href="#make">Make the room scene</a></li>
+  <li><a href="#paint">Paint the floor and the walls</a></li>
+  <li><a href="#things">Put interactables in it</a></li>
+  <li><a href="#crowds">Crowds: several of the same</a></li>
+  <li><a href="#doors">Doors between rooms</a></li>
+  <li><a href="#leader">The leader</a></li>
+  <li><a href="#hud">The HUD</a></li>
+  <li><a href="#check">Try it, and when something is off</a></li>
+</ol>
+</nav>
+
+<h2 id="idea">1. The idea</h2>
+<p>In the backend, a <strong>location</strong> is a location tag: "the old forest", "the summit". The party is always in one. In Godot, a location can have a <strong>room scene</strong>: a top-down map where the party's leader walks, and where the people and things the party can deal with stand.</p>
+<ul>
+  <li><strong>One scene per location, found by its name.</strong> The room for the location with the slug <code>forest</code> is <code>game/rooms/forest.tscn</code>. Nothing else to register.</li>
+  <li><strong>No scene, no problem.</strong> A location without a room scene shows the <em>text room</em>: its description and a list of what the party can see. You can build rooms one at a time; the game always plays.</li>
+  <li><strong>The backend decides, the room shows.</strong> Who is there, what they offer, whether a door is open: all of that is authored in the backend, as before. The room only decides <em>where</em> things stand and how they look. Change something in the admin, export again, and the room follows.</li>
+</ul>
+<div class="tip"><strong>Look at the samples first.</strong> The template ships two rooms for its example game: <code>examples/rooms/forest.tscn</code> and <code>examples/rooms/summit.tscn</code>, joined by a trail. Run the project (<kbd>F5</kbd>) without a game in <code>data/game.json</code> to walk them: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrows to walk, <kbd>E</kbd> to interact.</div>
+
+<h2 id="slugs">2. Find your slugs</h2>
+<p>A <strong>slug</strong> is the short, stable name the backend gives everything (<code>old_forest</code>, <code>hermit</code>, <code>cellar_door</code>). Rooms use slugs, never names or ids, so renaming something in the admin never breaks a room.</p>
+<p>You need:</p>
+<table>
+  <tr><th>What</th><th>Where it goes</th><th>Where to read it</th></tr>
+  <tr><td>The location tag's slug</td><td>The room's file name</td><td>The admin, on the tag; or <code>data/game.json</code>, in <code>tags</code></td></tr>
+  <tr><td>Each interactable's slug</td><td>The interactable nodes</td><td>The admin, on the interactable; or <code>interactables</code> in the export</td></tr>
+  <tr><td>Challenge and world event slugs</td><td>Only for touch triggers that pick one (section 7)</td><td>The admin; or <code>challenges</code>, <code>worldEvents</code></td></tr>
+</table>
+
+<h2 id="make">3. Make the room scene</h2>
+<p>The easiest way is to copy a sample and change it.</p>
+<ol class="steps">
+  <li>In the <strong>FileSystem</strong> dock, make the folder <code>game/rooms</code> if it is not there yet (right click on <code>game</code> → <em>New → Folder…</em>).</li>
+  <li>Right click <code>examples/rooms/forest.tscn</code> → <em>Duplicate…</em>, and name the copy after your location's slug, in <code>game/rooms/</code>: for example <code>game/rooms/lab.tscn</code>.</li>
+  <li>Open it. In the <strong>Scene</strong> dock you see this:
+<pre class="tree">Forest            ← the root: a Room. Keep it.
+├─ Ground         ← the tiles: floor and walls
+├─ World          ← everything that stands in the room
+│  ├─ Hermit      ← interactables
+│  ├─ Wolves      ← a spawner, with its markers
+│  ├─ TrailUp     ← a door
+│  ├─ Start       ← arrival points
+│  ├─ FromSummit
+│  └─ Leader      ← the party's leader
+└─ RoomHud        ← what is drawn over the room</pre></li>
+  <li>Rename the root if you like, then delete the interactables, the spawner and the door you don't need. Keep <code>Ground</code>, <code>World</code>, an arrival point, the <code>Leader</code> and the <code>RoomHud</code>.</li>
+</ol>
+<div class="note"><strong>The root must stay a Room.</strong> If the scene's root is anything else, the game shows the text room instead and says why in the debugger's <em>Errors</em> tab.</div>
+
+<h2 id="paint">4. Paint the floor and the walls</h2>
+<p><code>Ground</code> is a <strong>TileMapLayer</strong>: a grid you paint with tiles.</p>
+<ol class="steps">
+  <li>Select <code>Ground</code>. The <strong>TileMap</strong> panel opens at the bottom of the editor, showing the tiles of its TileSet.</li>
+  <li>Pick a tile and paint in the 2D view (left click paints, right click erases). The placeholder tiles are grass, a dirt path, trees, snow and rock.</li>
+  <li>The room fits the screen at 40 × 22 tiles of 32 pixels. Bigger is fine: see <a href="#leader">the camera</a>.</li>
+</ol>
+<h3>Walls are tiles with a collision shape</h3>
+<p>The leader cannot walk through a tile whose shape is set in the TileSet. In the placeholders, trees and rock are solid. For your own art:</p>
+<ol class="steps">
+  <li>Make a new TileSet (in <code>Ground</code>'s Inspector: <em>Tile Set → New TileSet</em>), or duplicate <code>art/placeholder/room_tiles.tres</code> and change its picture.</li>
+  <li>In the TileSet's Inspector, add a <strong>Physics Layer</strong> (<em>Physics Layers → Add Element</em>).</li>
+  <li>Open the <strong>TileSet</strong> panel at the bottom, choose <em>Paint</em>, pick <em>Physics Layer 0</em>, and click each tile that should be a wall. A square shape is added to it.</li>
+</ol>
+<div class="tip"><strong>Several layers.</strong> You can add more TileMapLayers (a layer of flowers, a layer of roof edges over the leader). Put floor layers above <code>World</code> in the Scene dock so they are drawn under it, and roofs below <code>World</code> so they are drawn over it.</div>
+
+<h2 id="things">5. Put interactables in it</h2>
+<p>An <strong>interactable</strong> (a person, a chest, a sign) is an <code>InteractableNode</code>. The quickest way to add one:</p>
+<ol class="steps">
+  <li>Select <code>World</code>, then drag <code>ui/rooms/thing.tscn</code> from the FileSystem dock into the 2D view. You get a blue diamond with a name over it.</li>
+  <li>In the Inspector, set <strong>Slug</strong> to the interactable's slug, for example <code>professor</code>.</li>
+  <li>Move it where it should stand.</li>
+</ol>
+<p>That's all. When you play, it shows its name as the game calls it, and it appears only while the party can reach it: if it is inactive, somewhere else, or its prerequisite does not hold, it is hidden.</p>
+
+<h3>Its own look</h3>
+<p>To use your own picture instead of the diamond, right click the node → <em>Editable Children</em>, hide <code>Body</code> (the eye icon; nodes that come from <code>thing.tscn</code> can be hidden but not deleted), and add a <strong>Sprite2D</strong> (or an AnimatedSprite2D) as a child with your texture. Or build one from scratch:</p>
+<ol class="steps">
+  <li>Add an <strong>Area2D</strong> under <code>World</code>. In the Inspector, drag <code>ui/rooms/interactable_node.gd</code> onto its <em>Script</em> field.</li>
+  <li>Give it a <strong>CollisionShape2D</strong> child, with a circle or rectangle shape: that is the area where the leader is "next to it". Make it a bit bigger than the picture.</li>
+  <li>Give it a <strong>Sprite2D</strong> child with your picture.</li>
+  <li>Optionally, a <strong>Label</strong> child for its name, picked in the <em>Name Label</em> field.</li>
+</ol>
+
+<h3>Interact or touch</h3>
+<table>
+  <tr><th>Trigger</th><th>What the player does</th><th>What happens</th><th>Use it for</th></tr>
+  <tr><td><strong>Interact</strong> (default)</td><td>Walks up to it and presses <kbd>E</kbd>. A prompt at the bottom says what <kbd>E</kbd> would use.</td><td>If it offers one thing (one challenge, or one world event), that happens at once. If it offers several, or only says something, a menu shows what it says and what can be done.</td><td>People, chests, signs</td></tr>
+  <tr><td><strong>Touch</strong></td><td>Steps on it.</td><td>Its one open option happens, with no menu. If nothing is open, nothing happens.</td><td>Doors, traps, cutscene triggers</td></tr>
+</table>
+<p>A touch interactable with several things on offer can name the one it fires in <strong>Fires</strong> (a challenge or world event slug).</p>
+
+<h2 id="crowds">6. Crowds: several of the same</h2>
+<p>In the backend, a <strong>place</strong> can hold a population: "two wolves in the forest" is one interactable, Wolf, with a count of 2. The room places them with an <code>InteractableSpawner</code>:</p>
+<ol class="steps">
+  <li>Add a <strong>Node2D</strong> under <code>World</code> and give it the script <code>ui/rooms/interactable_spawner.gd</code> (or duplicate <code>Wolves</code> from the forest sample).</li>
+  <li>Set its <strong>Slug</strong> to the interactable's slug (<code>wolf</code>).</li>
+  <li>Add <strong>Marker2D</strong> children where they should stand. Wolf 1 stands at the first marker, Wolf 2 at the second, and so on. Add a few more markers than the count, in case it grows.</li>
+  <li>Optionally set <strong>Scene</strong> to your own scene for them (its root must be an InteractableNode; leave its slug empty, the spawner fills it in).</li>
+</ol>
+<p>The number that appears is always the backend's. When one is defeated or leaves, the others stay where they are.</p>
+
+<h2 id="doors">7. Doors between rooms</h2>
+<p>Rooms only connect through doors, and a door is an interactable like any other. Its job is done in the backend: it moves the party by giving it the other location's tag.</p>
+
+<h3>In the backend</h3>
+<ol class="steps">
+  <li>Make a world event, for example <em>Go down to the cellar</em>, with a <strong>tag change</strong> effect that grants the location tag <code>cellar</code>.</li>
+  <li>Make an interactable, <em>Cellar door</em>, in the location the door is in, and give it that world event.</li>
+  <li>Make the way back the same way, in the cellar.</li>
+</ol>
+<p>A <strong>locked door</strong> is the same interactable with a challenge as well, gated so that exactly one of the two is open at a time:</p>
+<table>
+  <tr><th>Interactable "Cellar door"</th><th>Prerequisite</th></tr>
+  <tr><td>Challenge <em>Force the lock</em> (grants the story tag <code>cellar_open</code>)</td><td>not <code>cellar_open</code></td></tr>
+  <tr><td>World event <em>Go down to the cellar</em> (grants the location tag <code>cellar</code>)</td><td><code>cellar_open</code></td></tr>
+</table>
+<p>The first time the party steps on the door, the lock challenge plays; once it is won, the same step takes the party down.</p>
+
+<h3>In Godot</h3>
+<ol class="steps">
+  <li>Add an interactable for the door (section 5) and set its <strong>Trigger</strong> to <strong>Touch</strong>. Give it a CollisionShape2D covering the doorway: a gap in the wall, the top of the stairs.</li>
+  <li>Leave a solid tile <em>behind</em> the doorway, so the leader cannot walk off the map while the door is shut.</li>
+  <li>In the room the door leads to, add an <strong>ArrivalPoint</strong> (a Marker2D with the script <code>ui/rooms/arrival_point.gd</code>) next to the door back, and set its <strong>From Location</strong> to the slug of the room the party comes from. Put it a step <em>away</em> from the door back, not on it.</li>
+</ol>
+<p>Every room also needs one ArrivalPoint with <strong>From Location</strong> left empty: the default, used when no other point fits (and when a new game starts there).</p>
+<div class="tip"><strong>Arriving on a door is safe.</strong> A touch only fires once the leader steps onto it. If the leader appears standing on one (or comes back to it after a challenge), it waits until they step off and on again.</div>
+
+<h2 id="leader">8. The leader</h2>
+<p>Only the party's leader walks: the first member of the party that leads. The sample's <code>Leader</code> is a yellow circle with their name, as the world calls them (a name the player typed shows there).</p>
+<ul>
+  <li><strong>Your own look:</strong> right click <code>Leader</code> → <em>Editable Children</em>, hide <code>Body</code>, and add your sprite. Or edit <code>ui/rooms/leader.tscn</code> itself: every room without a leader of its own uses it.</li>
+  <li><strong>Speed:</strong> the <em>Speed</em> field, in pixels per second.</li>
+  <li><strong>Big rooms:</strong> the leader has a <code>Camera</code> child, switched off. Turn on <em>Enabled</em> and the view follows the leader. Set the camera's <em>Limit</em> fields to the room's edges (in pixels) so it never shows beyond them.</li>
+  <li><strong>Where they appear:</strong> at the ArrivalPoint for where the party came from, else the default one. Coming back from a challenge or a question, they are where they stood.</li>
+</ul>
+
+<h2 id="hud">9. The HUD</h2>
+<p><code>RoomHud</code> is drawn over the room and doesn't move with the camera. It holds small, independent parts, each of which you can move, restyle or delete:</p>
+<table>
+  <tr><th>Part</th><th>Shows</th></tr>
+  <tr><td>Location</td><td>The location's name</td></tr>
+  <tr><td>News</td><td>What world events just said, with an OK button to put it away</td></tr>
+  <tr><td>Things to do</td><td>World events the party can start anywhere (resting, naming the leader…)</td></tr>
+  <tr><td>Prompt</td><td>What <kbd>E</kbd> would use</td></tr>
+  <tr><td>Encounter</td><td>The menu: what an interactable says and what can be done there; <em>Walk away</em> (or <kbd>Esc</kbd>) closes it</td></tr>
+  <tr><td>Journal</td><td>Opens the journal (<kbd>J</kbd> does too). Everything the game says is kept there, even what you choose not to show</td></tr>
+  <tr><td>Text room</td><td>A developer shortcut: only in a debug build, with the game's developer shortcuts on</td></tr>
+</table>
+<p>To change it in one room only, right click <code>RoomHud</code> → <em>Editable Children</em>. To change it in every room, edit <code>ui/rooms/room_hud.tscn</code>. Colours and fonts come from the theme, <code>ui/theme/main_theme.tres</code> (<code>HudPanel</code>, <code>Prompt</code>, <code>RoomName</code>).</p>
+
+<h2 id="check">10. Try it, and when something is off</h2>
+<ol class="steps">
+  <li>Export the game again if you changed anything in the backend, and copy it to <code>data/game.json</code>.</li>
+  <li>Run the project (<kbd>F5</kbd>) and walk to your room.</li>
+  <li>Keep the <strong>Debugger</strong> panel's <em>Output</em> and <em>Errors</em> tabs in view: the room reports its problems there.</li>
+</ol>
+<table>
+  <tr><th>What you see</th><th>Why, and what to do</th></tr>
+  <tr><td>The text room instead of yours</td><td>The file name is not the location's slug, the file is not in <code>game/rooms/</code>, or its root is not a Room (the Errors tab says so).</td></tr>
+  <tr><td>An interactable never shows</td><td>Its slug has a typo (the Errors tab names the node and the slug), or the party cannot reach it now: it is inactive, its location is another, or its prerequisite does not hold. The text room's list (the <em>Text room</em> button) shows what the engine offers.</td></tr>
+  <tr><td>A door does nothing</td><td>Nothing it offers is open now: the Output tab says which challenges and events it has. Check their prerequisites in the admin.</td></tr>
+  <tr><td>A door shows a menu</td><td>Two of its options are open at once. Gate them so only one is (section 7), or name the one it fires in <strong>Fires</strong>. The Errors tab warns about this.</td></tr>
+  <tr><td>The leader walks through a wall</td><td>That tile has no collision shape in the TileSet (section 4).</td></tr>
+  <tr><td>The leader appears in the wrong place</td><td>No ArrivalPoint has the right <strong>From Location</strong> (the slug of the location the party comes <em>from</em>), so the default one was used.</td></tr>
+  <tr><td>"More instances than markers"</td><td>The population is bigger than the spawner's markers: add markers.</td></tr>
+</table>
+
+</main>
+</body>
+</html>

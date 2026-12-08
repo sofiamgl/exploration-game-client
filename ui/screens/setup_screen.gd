@@ -7,6 +7,9 @@ extends GameScreen
 ## world events always available; then Start. What world events said shows
 ## at the top, once (a WorldNews part).
 ##
+## With developer shortcuts on, a toggle goes back to the location's room
+## when the text room was asked for instead (TextRoomToggle).
+##
 ## The party picker shows only while the world has no party leading it, or
 ## with the game's developer shortcuts on in a debug build, which also list
 ## every open challenge directly, as the web runner's setup does.
@@ -45,6 +48,11 @@ func _ready() -> void:
 	_title.text = data.game.name
 	_premise.text = data.game.premise
 	_premise.visible = data.game.premise.strip_edges() != ""
+
+	# A room the party walks into next looks up where it came from.
+	if flow.shown_location != flow.location():
+		flow.shown_location = flow.location()
+		flow.leader_spot = null
 
 	var place: Variant = flow.place()
 	_place.visible = place != null

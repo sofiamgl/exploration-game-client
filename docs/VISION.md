@@ -31,8 +31,8 @@ In Godot terms:
 
 ### Rooms (exploring)
 
-* A **location** (a location tag) is a **room scene**: a top-down 2D map by default (Godot's TileMap), where the player's party walks around.
-* An **interactable** is a node placed in the room (`InteractableNode`, `@export slug`, under an `Area2D`). Walking up to it and pressing the interact key opens what it offers: its challenges and world events.
+* A **location** (a location tag) is a **room scene**: a top-down 2D map by default (Godot's TileMapLayer), where the player's party walks around.
+* An **interactable** is a node placed in the room (`InteractableNode`, an `Area2D` with `@export slug`). Walking up to it and pressing the interact key opens what it offers: its challenges and world events.
 * **Populated interactables** (three goblins in the cave: one generic interactable, several instances, decided by the place's populations in the backend) are placed by a **spawner** node: it names the interactable by slug, holds marker points, and puts one copy of a scene per instance standing there. The backend's count stays the truth: change it in the admin and the room follows.
 * A location with no room scene opens a generic text room: its place description and a "you can see…" list. This is the text fallback.
 
@@ -96,7 +96,7 @@ The roadmap's step 6 widens the engine in layers. With this target, the presenta
 4. **Interactables, places and world events**, in three parts:
    * **4a.** Interactables and places in the export and the port (gating, context tags, instances), and the generic text room. *(Done: formatVersion 3; ARCHITECTURE.md → Screens.)*
    * **4b.** World events in the export and the port: loot events, listeners, triggered challenges, messages, and the **simple inputs** (type a text, choose a party, choose who leaves a full party) with plain default screens. The roster and equipment screens wait for step 5; until then an event that needs one is refused clearly. *(Done: formatVersion 4; ARCHITECTURE.md → Screens.)*
-   * **4c.** Rooms: the top-down leader, interactable nodes (interact and touch triggers), spawners, doors and arrival markers. Then a **friendly HTML guide** for authors: building a room scene for a place, placing interactables in it, doors between rooms.
+   * **4c.** Rooms: the top-down leader, interactable nodes (interact and touch triggers), spawners, doors and arrival markers. Then a **friendly HTML guide** for authors: building a room scene for a place, placing interactables in it, doors between rooms. *(Done: the sample rooms, `examples/rooms/`; ARCHITECTURE.md → Screens → Rooms; the guide, `docs/BUILDING_ROOMS.html`.)*
 5. **The roster and equipment screens, saving, menus.**
 
 Art stays placeholder throughout. Each game replaces it.

@@ -1,0 +1,176 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/rooms/location_name.gd" id="1_location"]
+[ext_resource type="Script" path="res://ui/rooms/text_room_toggle.gd" id="2_toggle"]
+[ext_resource type="Script" path="res://ui/parts/journal_button.gd" id="3_journal"]
+[ext_resource type="Script" path="res://ui/parts/notice_label.gd" id="4_notice"]
+[ext_resource type="Script" path="res://ui/parts/world_news.gd" id="5_news"]
+[ext_resource type="Script" path="res://ui/rooms/things_to_do.gd" id="6_todo"]
+[ext_resource type="Script" path="res://ui/rooms/interact_prompt.gd" id="7_prompt"]
+[ext_resource type="Script" path="res://ui/rooms/encounter_menu.gd" id="8_menu"]
+
+[node name="RoomHud" type="CanvasLayer"]
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Columns" type="HBoxContainer" parent="Screen/Margin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Left" type="VBoxContainer" parent="Screen/Margin/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Location" type="Label" parent="Screen/Margin/Columns/Left"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"Prompt"
+text = "Somewhere"
+script = ExtResource("1_location")
+
+[node name="Notice" type="Label" parent="Screen/Margin/Columns/Left"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"Notice"
+autowrap_mode = 3
+script = ExtResource("4_notice")
+
+[node name="NewsPanel" type="PanelContainer" parent="Screen/Margin/Columns/Left"]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"HudPanel"
+
+[node name="Box" type="VBoxContainer" parent="Screen/Margin/Columns/Left/NewsPanel"]
+layout_mode = 2
+
+[node name="News" type="VBoxContainer" parent="Screen/Margin/Columns/Left/NewsPanel/Box" node_paths=PackedStringArray("frame", "dismiss")]
+layout_mode = 2
+script = ExtResource("5_news")
+frame = NodePath("../..")
+dismiss = NodePath("../Ok")
+
+[node name="NewsHeading" type="Label" parent="Screen/Margin/Columns/Left/NewsPanel/Box/News"]
+layout_mode = 2
+theme_type_variation = &"HeaderSmall"
+text = "Meanwhile"
+
+[node name="Ok" type="Button" parent="Screen/Margin/Columns/Left/NewsPanel/Box"]
+layout_mode = 2
+size_flags_horizontal = 8
+focus_mode = 0
+text = "OK"
+
+[node name="Right" type="VBoxContainer" parent="Screen/Margin/Columns"]
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Screen/Margin/Columns/Right"]
+layout_mode = 2
+size_flags_horizontal = 8
+
+[node name="TextRoom" type="Button" parent="Screen/Margin/Columns/Right/Buttons"]
+layout_mode = 2
+text = "Text room"
+script = ExtResource("2_toggle")
+
+[node name="JournalButton" type="Button" parent="Screen/Margin/Columns/Right/Buttons"]
+layout_mode = 2
+focus_mode = 0
+text = "Journal"
+script = ExtResource("3_journal")
+
+[node name="ToDoPanel" type="PanelContainer" parent="Screen/Margin/Columns/Right"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_type_variation = &"HudPanel"
+
+[node name="ToDo" type="VBoxContainer" parent="Screen/Margin/Columns/Right/ToDoPanel" node_paths=PackedStringArray("frame")]
+layout_mode = 2
+script = ExtResource("6_todo")
+frame = NodePath("..")
+
+[node name="ToDoHeading" type="Label" parent="Screen/Margin/Columns/Right/ToDoPanel/ToDo"]
+layout_mode = 2
+theme_type_variation = &"HeaderSmall"
+text = "Things to do"
+
+[node name="Prompt" type="Label" parent="Screen"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -64.0
+offset_right = 200.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"Prompt"
+text = "[E] Someone"
+horizontal_alignment = 1
+script = ExtResource("7_prompt")
+
+[node name="Encounter" type="PanelContainer" parent="Screen" node_paths=PackedStringArray("title", "messages", "choices", "walk_away")]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -160.0
+offset_right = 260.0
+offset_bottom = 160.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"DialogPanel"
+script = ExtResource("8_menu")
+title = NodePath("Body/Title")
+messages = NodePath("Body/Messages")
+choices = NodePath("Body/Choices")
+walk_away = NodePath("Body/WalkAway")
+
+[node name="Body" type="VBoxContainer" parent="Screen/Encounter"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Screen/Encounter/Body"]
+layout_mode = 2
+theme_type_variation = &"HeaderMedium"
+text = "Someone"
+
+[node name="Messages" type="VBoxContainer" parent="Screen/Encounter/Body"]
+layout_mode = 2
+
+[node name="Choices" type="VBoxContainer" parent="Screen/Encounter/Body"]
+layout_mode = 2
+
+[node name="WalkAway" type="Button" parent="Screen/Encounter/Body"]
+layout_mode = 2
+size_flags_horizontal = 8
+text = "Walk away"

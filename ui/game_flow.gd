@@ -35,6 +35,16 @@ var last_changes: RunChanges = null
 ## What the world event waiting on the player asks (CEStepResult.waiting), or null.
 var waiting: Variant = null
 
+## The location the party was last shown in (a room or the text room): a
+## room the party walks into looks up where it arrives from this.
+var shown_location := ChallengeEngine.NONE
+## Where the leader stood in that location's room (a Vector2), or null: a
+## room opened again after a challenge or an event puts the leader back there.
+var leader_spot: Variant = null
+## Between runs, show the text room even where the location has a room scene
+## (a developer shortcut, to reach the party picker and every challenge).
+var text_room := false
+
 var _entered := false
 ## What world events said, not shown yet.
 var _news: Array[Dictionary] = []
@@ -50,6 +60,8 @@ func _init(game_engine: CEEngine) -> void:
 ## A new world, entering the opening challenge if the game has one.
 func start() -> CEStepResult:
 	_entered = false
+	shown_location = ChallengeEngine.NONE
+	leader_spot = null
 	return _heard(engine.new_world())
 
 
@@ -77,6 +89,22 @@ func request_journal() -> void:
 
 func world() -> CEWorld:
 	return engine.current_world()
+
+
+## The location the active party stands in (a location tag id), or NONE.
+func location() -> int:
+	var current := world()
+	if current == null or current.active_party == null:
+		return ChallengeEngine.NONE
+	return current.active_party.location
+
+
+## The character who walks the rooms: the active party's first member, or null.
+func leader() -> CECharacterState:
+	var current := world()
+	if current == null or current.active_party == null or current.active_party.members.is_empty():
+		return null
+	return current.active_party.members[0]
 
 
 func select_party(party_id: int) -> CEStepResult:

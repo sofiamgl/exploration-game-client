@@ -10,8 +10,7 @@ func _ready() -> void:
 	if screen == null:
 		return
 	screen.refused.connect(_show)
-	if screen is RunScreen:
-		(screen as RunScreen).refreshed.connect(hide)
+	screen.refreshed.connect(hide)
 
 
 func _show(reason: String) -> void:

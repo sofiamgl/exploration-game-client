@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://ui/parts/notice_label.gd" id="2_notice"]
 [ext_resource type="Script" path="res://ui/parts/journal_button.gd" id="3_journal"]
 [ext_resource type="Script" path="res://ui/parts/world_news.gd" id="4_news"]
+[ext_resource type="Script" path="res://ui/rooms/text_room_toggle.gd" id="5_toggle"]
 
 [node name="SetupScreen" type="MarginContainer"]
 anchors_preset = 15
@@ -27,6 +28,13 @@ size_flags_horizontal = 3
 auto_translate_mode = 2
 theme_type_variation = &"HeaderLarge"
 text = "Game"
+
+[node name="TextRoom" type="Button" parent="Body/Header"]
+layout_mode = 2
+size_flags_vertical = 4
+text = "Back to the room"
+flat = true
+script = ExtResource("5_toggle")
 
 [node name="JournalButton" type="Button" parent="Body/Header"]
 unique_name_in_owner = true

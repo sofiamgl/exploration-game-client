@@ -87,15 +87,14 @@ To go back to the example game, delete `data/game.json`.
 
 ## 7. What the client plays today
 
-The export holds the whole game as it is played: the **challenge loop** (the game's settings, stats, tags, characters, parties, special powers and challenges, with their actions, obstacles, messages and loot), the **interactables and places**, and the **world events**. Between runs, the client shows a text room for where the party stands (the location's description, "you can see…" the interactables and instances it can reach, and the events on offer); challenges are entered through interactables; world events run as on the web, loot events and listeners included, and ask what they ask on a screen of their own.
+The export holds the whole game as it is played: the **challenge loop** (the game's settings, stats, tags, characters, parties, special powers and challenges, with their actions, obstacles, messages and loot), the **interactables and places**, and the **world events**. Between runs, the party walks the **room scene** of its location when the game has one (`game/rooms/<location slug>.tscn`: see [BUILDING_ROOMS.html](BUILDING_ROOMS.html)), and otherwise sees a text room for where it stands (the location's description, "you can see…" the interactables and instances it can reach, and the events on offer); challenges are entered through interactables; world events run as on the web, loot events and listeners included, and ask what they ask on a screen of their own.
 
 | Not there yet | What happens in the client |
 | --- | --- |
 | The roster and equipment screens (world effects that open them) | The event is refused with a notice; nothing changes. |
-| Room scenes | Every location is the text room for now. |
 | Saving | One world per session; closing the game loses it. |
 
-With the game's **developer shortcuts** on (and only in a debug build, which includes running from the editor), the text room also lists the party picker and every open challenge, as the web runner's setup does.
+With the game's **developer shortcuts** on (and only in a debug build, which includes running from the editor), the text room also lists the party picker and every open challenge, as the web runner's setup does, and a room has a **Text room** button to reach it.
 
 Exporting again is always safe: run step 5 and copy again (step 6) after editing the game in the backend.
 
@@ -105,4 +104,4 @@ Exporting again is always safe: run step 5 and copy again (step 6) after editing
 
 * **Before exporting,** run step 4. It fills the slugs of what was seeded before slugs were automatic, actions and obstacles included (53 on 2026-12-08). The story tags and challenge-type tags only warn.
 * **What plays** (checked headless on 2026-12-08): the forced opening, Oak asking your name and your rival's, the three Pokéballs on the lab table, the forced rival battle the one you take leads to, and what the episode tells after it.
-* **Rooms** are still text: the lab is its description and a list.
+* **Rooms** are text until the game has room scenes: the lab is its description and a list. A `game/rooms/<the lab's location slug>.tscn` makes it a room to walk.

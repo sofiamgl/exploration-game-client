@@ -2,11 +2,11 @@
 
 A Godot 4.7 template game that plays games authored with [exploration-game-backend](../exploration-game-backend): clone it, drop in an export, replace the placeholder art. It embeds a port of the backend's challenge engine and plays offline.
 
-**Status:** the challenge loop is ported, plays every recorded playthrough exactly as the backend does (`tools/test.sh`), and is playable on plain screens: a text room for where the party stands (interactables, places and world events), the questions world events ask, the challenge, the power choice, the results. Rooms, saving and art come next. See [docs/VISION.md](docs/VISION.md) for what the template is meant to become, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layout and the rules the code follows.
+**Status:** the challenge loop is ported, plays every recorded playthrough exactly as the backend does (`tools/test.sh`), and is playable on plain screens: rooms to walk (a room scene per location, by slug, with doors between them; a text room for any location without one), the questions world events ask, the challenge, the power choice, the results. The roster and equipment screens, saving and menus come next. See [docs/VISION.md](docs/VISION.md) for what the template is meant to become, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layout and the rules the code follows.
 
 ## Opening it
 
-* **Editor (Windows):** open `project.godot` from `\\wsl.localhost\<distro>\home\<you>\repos\exploration-game-client` with Godot **4.7.2**. Run it (F5) to play: until a game is in `data/game.json`, it plays the contract's example game (one challenge, one party), on the sample stage in `examples/challenges/pass.tscn`.
+* **Editor (Windows):** open `project.godot` from `\\wsl.localhost\<distro>\home\<you>\repos\exploration-game-client` with Godot **4.7.2**. Run it (F5) to play: until a game is in `data/game.json`, it plays the contract's example game (one challenge, one party), on the sample stage in `examples/challenges/pass.tscn` and the sample rooms in `examples/rooms/` (walk with WASD or the arrows, E to interact). Building rooms for your own game: [docs/BUILDING_ROOMS.html](docs/BUILDING_ROOMS.html).
 * **Headless (WSL / CI):** `tools/test.sh` runs the tests with a pinned Godot it downloads on first use.
 
 ## Playing your own game

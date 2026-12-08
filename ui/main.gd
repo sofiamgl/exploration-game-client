@@ -1,9 +1,12 @@
 extends Control
 ## The entry scene: loads the game in data/game.json (or the contract's
 ## example when there is none), starts a world, and shows the screen the
-## flow is on. After each step the screen is refreshed in place while it
-## shows the same run (a challenge stage keeps what it animates), and
-## replaced when the flow moves on. The journal opens over any screen.
+## flow is on. Between runs that is the room scene of the party's location
+## (res://game/rooms/<location slug>.tscn), or the generic text room when
+## it has none. After each step the screen is refreshed in place while it
+## shows the same run, or the same room (a challenge stage keeps what it
+## animates, a room where the leader stands), and replaced when the flow
+## moves on. The journal opens over any screen, which waits meanwhile.
 
 const GAME := "res://data/game.json"
 const EXAMPLE := "res://contract/examples/fixture.json"
@@ -20,6 +23,9 @@ const JOURNAL_ACTION := &"open_journal"
 ## Empty: res://game/challenges, or res://examples/challenges when playing the
 ## contract's example game (which has a sample stage there).
 @export_dir var stages := ""
+## Where room scenes are looked up: <folder>/<location slug>.tscn. Empty:
+## res://game/rooms, or res://examples/rooms for the contract's example game.
+@export_dir var rooms := ""
 ## Whether the player can open the journal (it is kept either way). Off: the
 ## journal key does nothing and every JournalButton hides itself.
 @export var journal_openable := true
@@ -27,6 +33,7 @@ const JOURNAL_ACTION := &"open_journal"
 var flow: GameFlow
 
 var _stages := ""
+var _rooms := ""
 var _screen: GameScreen = null
 ## What the screen shows: the flow's screen and the run's instance id.
 var _shown := ""
@@ -44,11 +51,19 @@ func _ready() -> void:
 	_stages = stages
 	if _stages == "":
 		_stages = ChallengeStage.EXAMPLE_STAGES if path == EXAMPLE else ChallengeStage.GAME_STAGES
+	_rooms = rooms
+	if _rooms == "":
+		_rooms = Room.EXAMPLE_ROOMS if path == EXAMPLE else Room.GAME_ROOMS
 	flow = GameFlow.new(CEEngine.new(result.data))
 	flow.journal_openable = journal_openable
 	flow.journal_requested.connect(open_journal)
+	# Its own canvas layer: a room's camera moves everything else.
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
 	_journal = JOURNAL.instantiate()
-	add_child(_journal)
+	layer.add_child(_journal)
+	_journal.visibility_changed.connect(_pause_for_journal)
 	flow.start()
 	show_screen()
 
@@ -57,20 +72,28 @@ func _ready() -> void:
 func show_screen() -> void:
 	var kind := flow.screen()
 	var run := flow.run()
-	var shown := "%d:%d" % [kind, run.get_instance_id() if run != null else 0]
+	var room := room_path() if kind == GameFlow.Screen.SETUP else ""
+	var shown := "room:" + room if room != "" else "%d:%d" % [kind, run.get_instance_id() if run != null else 0]
 	if _screen != null and shown == _shown and _screen.refresh():
 		return
 	_shown = shown
 	if _screen != null:
 		remove_child(_screen)
 		_screen.queue_free()
-	_screen = _instantiate(kind)
+	_screen = _instantiate(kind, room)
 	_screen.flow = flow
 	# Deferred: the step that emits it runs inside the old screen's button handler.
 	_screen.changed.connect(show_screen, CONNECT_DEFERRED)
 	add_child(_screen)
-	# The journal stays on top.
-	move_child(_journal, -1)
+	_pause_for_journal()
+
+
+## The room scene for where the party stands now, or "" for the text room
+## (no party leads, the location has no room, or the developer asked for it).
+func room_path() -> String:
+	if flow.text_room or flow.leader() == null:
+		return ""
+	return Room.path_for(flow.data.tag(flow.location()), _rooms)
 
 
 func current_screen() -> GameScreen:
@@ -92,9 +115,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-func _instantiate(kind: GameFlow.Screen) -> GameScreen:
+## The screen waits (a room's leader stands still) while the journal is open.
+func _pause_for_journal() -> void:
+	if _screen != null:
+		_screen.process_mode = Node.PROCESS_MODE_DISABLED if _journal.visible else Node.PROCESS_MODE_INHERIT
+
+
+func _instantiate(kind: GameFlow.Screen, room: String) -> GameScreen:
 	match kind:
 		GameFlow.Screen.SETUP:
+			if room == "":
+				return SETUP.instantiate()
+			var scene := (load(room) as PackedScene).instantiate()
+			if scene is Room:
+				return scene
+			push_error("%s: its root must be a Room; showing the text room." % room)
+			scene.free()
 			return SETUP.instantiate()
 		GameFlow.Screen.RESULTS:
 			return RESULTS.instantiate()

@@ -25,6 +25,14 @@ static func tag(data: CEGameData, slug: String, who: Node) -> CETag:
 	return null
 
 
+static func interactable(data: CEGameData, slug: String, who: Node) -> CEInteractable:
+	for found: CEInteractable in data.interactables:
+		if found.slug == slug:
+			return found
+	_report("interactable", slug, who)
+	return null
+
+
 static func action(challenge: CEChallenge, slug: String, who: Node) -> CEAction:
 	for found: CEAction in challenge.actions:
 		if found.slug == slug:

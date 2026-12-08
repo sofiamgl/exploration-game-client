@@ -46,6 +46,18 @@ static func interactable_label(engine: CEEngine, template: CEInteractable, key: 
 	return text
 
 
+## A character as the world calls it (a name it was given there, else its
+## template's). Read without bringing it into the world: a screen never
+## changes the world.
+static func character_name(world: CEWorld, data: CEGameData, character_id: int) -> String:
+	var template := data.character(character_id)
+	if world != null:
+		for state: CECharacterState in world.characters:
+			if state.character == template:
+				return str(state.text_value("name"))
+	return str(CECharacterState.template_text_value(template, "name"))
+
+
 ## A tag as the player reads it.
 static func tag_name(data: CEGameData, tag_id: int) -> String:
 	var tag := data.tag(tag_id)

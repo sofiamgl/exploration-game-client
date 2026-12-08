@@ -5,10 +5,6 @@ extends GameScreen
 ## [signal refreshed]. The screen stays up for as long as the run does, so
 ## what a scene animates or keeps survives the steps.
 
-## The run moved on: every part redraws.
-signal refreshed
-
-
 func run() -> CEPlaythrough:
 	return flow.run()
 
