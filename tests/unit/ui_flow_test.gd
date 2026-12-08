@@ -235,7 +235,7 @@ func test_the_text_room_tells_where_the_party_is_and_what_it_can_see() -> void:
 	var screen := _mount(load(SETUP), flow)
 	assert_eq((screen.get_node("%Location") as Label).text, "The old forest")
 	assert_eq(_messages(screen.get_node("%Description")), PackedStringArray(["Tall pines all around.", "The pass looms above."]), "a variant: the pass is crossed")
-	assert_eq(_texts(screen.get_node("%Things")), PackedStringArray(["The calm hermit", "Wolf 1", "Wolf 2"]), "the warden wants gold; the ghost is not there")
+	assert_eq(_texts(screen.get_node("%Things")), PackedStringArray(["The calm hermit", "Trail up", "Wolf 1", "Wolf 2"]), "the warden wants gold; the ghost is not there")
 	assert_false((screen.get_node("%Encounter") as Control).visible)
 	assert_true((screen.get_node("%Start") as Button).disabled, "nothing chosen yet")
 	assert_true((screen.get_node("%Story") as Control).visible, "the opening left a story tag")

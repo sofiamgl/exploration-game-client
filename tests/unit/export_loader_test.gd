@@ -32,9 +32,9 @@ func test_it_reads_every_kind_of_entity() -> void:
 	assert_eq(data.characters.size(), 3)
 	assert_eq(data.parties.size(), 2)
 	assert_eq(data.challenges.size(), 2)
-	assert_eq(data.interactables.size(), 4)
+	assert_eq(data.interactables.size(), 6)
 	assert_eq(data.places.size(), 1)
-	assert_eq(data.world_events.size(), 12)
+	assert_eq(data.world_events.size(), 14)
 
 
 func test_world_events_and_their_effects() -> void:

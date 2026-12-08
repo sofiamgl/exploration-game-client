@@ -877,6 +877,40 @@
             "active": true,
             "prerequisite": null,
             "worldEvents": []
+        },
+        {
+            "id": 97,
+            "name": "Trail up",
+            "slug": "trail_up",
+            "displayName": "Trail up",
+            "description": null,
+            "message": null,
+            "challenges": [],
+            "tags": [],
+            "stats": [],
+            "currentLocation": 10,
+            "active": true,
+            "prerequisite": null,
+            "worldEvents": [
+                212
+            ]
+        },
+        {
+            "id": 98,
+            "name": "Trail down",
+            "slug": "trail_down",
+            "displayName": "Trail down",
+            "description": null,
+            "message": null,
+            "challenges": [],
+            "tags": [],
+            "stats": [],
+            "currentLocation": 15,
+            "active": true,
+            "prerequisite": null,
+            "worldEvents": [
+                213
+            ]
         }
     ],
     "places": [
@@ -1408,6 +1442,81 @@
                     ],
                     "targetParty": 50,
                     "targetCharacter": 40,
+                    "targetInteractable": null,
+                    "targetCurrentInteractable": false,
+                    "targetReach": null
+                }
+            ]
+        },
+        {
+            "id": 212,
+            "name": "Take the trail up",
+            "slug": "trail_up",
+            "prerequisite": {
+                "requiredTags": [
+                    13
+                ],
+                "requireAll": false,
+                "excludedTags": [],
+                "excludeIfAll": false,
+                "matchStats": [],
+                "matchAll": false,
+                "statsLower": [],
+                "lowerAll": false
+            },
+            "alwaysAvailable": false,
+            "listenMode": 0,
+            "effects": [
+                {
+                    "id": 321,
+                    "type": "tag_change",
+                    "displayPriority": 0,
+                    "prerequisite": null,
+                    "message": {
+                        "id": 168,
+                        "text": "You follow the trail up.",
+                        "meta": [],
+                        "variants": []
+                    },
+                    "grantedTags": [
+                        15
+                    ],
+                    "removedTags": [],
+                    "targetParty": null,
+                    "targetCharacter": null,
+                    "interactableActive": null,
+                    "targetInteractable": null,
+                    "targetCurrentInteractable": false,
+                    "targetReach": null
+                }
+            ]
+        },
+        {
+            "id": 213,
+            "name": "Take the trail down",
+            "slug": "trail_down",
+            "prerequisite": null,
+            "alwaysAvailable": false,
+            "listenMode": 0,
+            "effects": [
+                {
+                    "id": 322,
+                    "type": "tag_change",
+                    "displayPriority": 0,
+                    "prerequisite": null,
+                    "message": {
+                        "id": 169,
+                        "text": "You head back down to the pines.",
+                        "meta": [],
+                        "variants": []
+                    },
+                    "grantedTags": [
+                        10
+                    ],
+                    "removedTags": [],
+                    "targetParty": null,
+                    "targetCharacter": null,
+                    "interactableActive": null,
                     "targetInteractable": null,
                     "targetCurrentInteractable": false,
                     "targetReach": null

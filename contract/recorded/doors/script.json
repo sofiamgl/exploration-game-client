@@ -1,0 +1,16 @@
+{
+    "description": "Doors: interactables whose one world event moves the party. The way up stays shut until the pass is crossed (the forced opening, won); then it takes the party to the summit, where the way down is and the way up is not; the way down brings it back to the pines.",
+    "game": "../../examples/fixture.json",
+    "steps": [
+        {"op": "newWorld", "rolls": [80]},
+        {"op": "enterInteractable", "interactable": 97},
+        {"op": "play", "action": 61, "powers": [{"character": 40, "effect": 31}], "rolls": [80]},
+        {"op": "finish"},
+        {"op": "continue"},
+        {"op": "enterInteractable", "interactable": 97},
+        {"op": "startEvent", "event": 212},
+        {"op": "enterInteractable", "interactable": 97},
+        {"op": "enterInteractable", "interactable": 98},
+        {"op": "startEvent", "event": 213}
+    ]
+}
