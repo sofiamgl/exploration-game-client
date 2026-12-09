@@ -9,6 +9,9 @@ const RECORDED_DIR := "res://contract/recorded"
 
 ## Why the scenario could not be played to the end, or "".
 var error := ""
+## After every step, save the world, read it back through JSON and play on
+## from that copy, as a player quitting and continuing would (SaveManager).
+var reload_after_each_step := false
 
 
 ## The names of every recorded playthrough.
@@ -90,7 +93,19 @@ func play(scenario: String) -> Array:
 			"state": null if world == null else CEWorldSave.write(world, run),
 			"draws": recording.take_draws(),
 		})
+		if reload_after_each_step and engine.current_world() != null:
+			_reload(engine)
 	return lines
+
+
+## Carries on from the engine's world saved and loaded back, as from a file.
+static func _reload(engine: CEEngine) -> void:
+	var saved: Variant = SaveManager.whole(JSON.parse_string(JSON.stringify(engine.save())))
+	var playing := engine.random
+	# Asking an event's question again may draw: not the script's draws.
+	engine.random = CERandomSource.new()
+	engine.load_world(saved)
+	engine.random = playing
 
 
 func _apply(engine: CEEngine, step: Dictionary) -> CEStepResult:

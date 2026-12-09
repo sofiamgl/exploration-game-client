@@ -57,6 +57,101 @@ static func restore(world: CEWorld, save: Dictionary) -> void:
 	world.latched_listeners = CEJson.ids(save["latchedListeners"])
 
 
+## The run [param row] describes (a save's "playthrough"), in [param world]:
+## what restore() leaves out. The order of cooldowns and limited uses comes
+## back sorted by action, as the save keeps them.
+static func read_run(world: CEWorld, row: Dictionary, random: CERandomSource) -> CEPlaythrough:
+	var data := world.data
+	var run := CEPlaythrough.new(world, random)
+	run.challenge = null if row["challenge"] == null else data.challenge(int(row["challenge"]))
+	run.interactable = null if row["interactable"] == null else data.interactable(int(row["interactable"]))
+	run.interactable_instance_key = str(row["interactableInstanceKey"])
+	run.started = bool(row["started"])
+	run.finished = bool(row["finished"])
+	run.forced = bool(row["forced"])
+	run.completed = bool(row["completed"])
+	run.dead = bool(row["dead"])
+	run.current_progress = int(row["progress"])
+	run.turns_played = int(row["turnsPlayed"])
+	run.party_stats = _values(row["stats"])
+	run.current_resource_tags = CEJson.ids(row["resourceTags"])
+	run.active_challenge_tags = CEJson.ids(row["challengeTags"])
+	run.earned_story_tags = CEJson.ids(row["storyTags"])
+	run.current_location = CEJson.to_int(row["location"])
+	run.available_actions.clear()
+	for id: Variant in row["availableActions"]:
+		run.available_actions.append(data.action(int(id)))
+	run.active_actions.clear()
+	for id: Variant in row["activeActions"]:
+		run.active_actions.append(data.action(int(id)))
+	run.active_obstacles.clear()
+	for id: Variant in row["activeObstacles"]:
+		run.active_obstacles.append(data.obstacle(int(id)))
+	run.actions_cooldown = {}
+	for cooling: Dictionary in row["cooldowns"]:
+		run.actions_cooldown[int(cooling["action"])] = int(cooling["turns"])
+	run.action_uses = {}
+	for used: Dictionary in row["actionUses"]:
+		run.action_uses[int(used["action"])] = int(used["uses"])
+	run.earned_loot.clear()
+	if run.challenge != null:
+		for bundle: Variant in row["earnedLoot"]:
+			var loot := run.challenge.victory_loot if bundle == "victory" else run.challenge.defeat_loot
+			if loot != null:
+				run.earned_loot.append(loot)
+	run.messages_to_show = null
+	if row["messages"] is Array:
+		var messages: Array[Dictionary] = []
+		messages.assign(row["messages"])
+		run.messages_to_show = messages
+	return run
+
+
+## What [param save] names that [param data] does not have ("character 43",
+## "action 61"…), or "" when everything is there: a save made for another
+## version of the game cannot be read back.
+static func missing(save: Dictionary, data: CEGameData) -> String:
+	var lacks := func(found: Object, kind: String, id: Variant) -> String:
+		return "" if id == null or found != null else "%s %d" % [kind, int(id)]
+	var checks: Array[String] = []
+	for row: Dictionary in save.get("characters", []):
+		checks.append(lacks.call(data.character(int(row["character"])), "character", row["character"]))
+		for id: Variant in row["availablePowers"] + row["equippedPowers"] + row["innatePowers"]:
+			checks.append(lacks.call(data.special_power(int(id)), "special power", id))
+		for id: Variant in row["resourceTags"]:
+			checks.append(lacks.call(data.tag(int(id)), "tag", id))
+		for stat: Dictionary in row["stats"]:
+			checks.append(lacks.call(data.stat(int(stat["stat"])), "stat", stat["stat"]))
+	for row: Dictionary in save.get("parties", []):
+		checks.append(lacks.call(data.party(int(row["party"])), "party", row["party"]))
+		for id: Variant in row["members"]:
+			checks.append(lacks.call(data.character(int(id)), "character", id))
+		checks.append(lacks.call(data.tag(CEJson.to_int(row["location"])), "tag", row["location"]))
+	for row: Dictionary in save.get("interactables", []):
+		checks.append(lacks.call(data.interactable(int(row["interactable"])), "interactable", row["interactable"]))
+	for id: Variant in save.get("storyTags", []):
+		checks.append(lacks.call(data.tag(int(id)), "tag", id))
+	for stat: Dictionary in save.get("worldStats", []):
+		checks.append(lacks.call(data.stat(int(stat["stat"])), "stat", stat["stat"]))
+	for id: Variant in save.get("latchedListeners", []):
+		checks.append(lacks.call(data.world_event(int(id)), "world event", id))
+	var pending: Variant = save.get("pendingChallenge")
+	if pending is Dictionary:
+		checks.append(lacks.call(data.challenge(int(pending["challengeId"])), "challenge", pending["challengeId"]))
+	var run: Variant = save.get("playthrough")
+	if run is Dictionary:
+		checks.append(lacks.call(data.challenge(CEJson.to_int(run["challenge"])), "challenge", run["challenge"]))
+		checks.append(lacks.call(data.interactable(CEJson.to_int(run["interactable"])), "interactable", run["interactable"]))
+		for id: Variant in run["availableActions"] + run["activeActions"]:
+			checks.append(lacks.call(data.action(int(id)), "action", id))
+		for id: Variant in run["activeObstacles"]:
+			checks.append(lacks.call(data.obstacle(int(id)), "obstacle", id))
+	for check in checks:
+		if check != "":
+			return check
+	return ""
+
+
 static func _values(rows: Array) -> Array[CEStatValue]:
 	var values: Array[CEStatValue] = []
 	for row: Dictionary in rows:

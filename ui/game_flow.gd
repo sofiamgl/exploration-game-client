@@ -62,6 +62,11 @@ func start() -> CEStepResult:
 	_entered = false
 	shown_location = ChallengeEngine.NONE
 	leader_spot = null
+	# A new world says everything anew.
+	journal.entries.clear()
+	_news.clear()
+	_opened_run = 0
+	last_changes = null
 	return _heard(engine.new_world())
 
 
@@ -80,6 +85,66 @@ func screen() -> Screen:
 
 func run() -> CEPlaythrough:
 	return engine.current_run()
+
+
+## Whether the player may save by hand now: with a world, between runs (not
+## while a challenge is open or an event asks something), or anywhere when
+## [param anywhere] (main.tscn → Save Anywhere).
+func can_save(anywhere := false) -> bool:
+	if world() == null:
+		return false
+	return anywhere or screen() == Screen.SETUP
+
+
+## The world and what the flow keeps about it, as plain data for a save
+## (SaveManager), or null without a world.
+func save_state() -> Variant:
+	var saved: Variant = engine.save()
+	if saved == null:
+		return null
+	var spot: Variant = null
+	if leader_spot is Vector2:
+		spot = [(leader_spot as Vector2).x, (leader_spot as Vector2).y]
+	return {
+		"engine": saved,
+		"entered": _entered,
+		"news": _news,
+		"journal": journal.entries,
+		"shownLocation": shown_location,
+		"leaderSpot": spot,
+	}
+
+
+## Carries on from [param state] (what save_state() gave): the world, its run,
+## the question an event was asking, the journal, the news and where the
+## leader stood.
+func load_state(state: Dictionary) -> CEStepResult:
+	var result := engine.load_world(state["engine"])
+	waiting = result.waiting if result.is_done() else null
+	_entered = bool(state.get("entered", false))
+	_news.assign(state.get("news", []))
+	journal.entries.assign(state.get("journal", []))
+	shown_location = int(state.get("shownLocation", ChallengeEngine.NONE))
+	var spot: Variant = state.get("leaderSpot")
+	leader_spot = Vector2(float(spot[0]), float(spot[1])) if spot is Array else null
+	last_changes = null
+	# Its opening is in the journal already.
+	_opened_run = run().get_instance_id() if run() != null and (run().started or run().forced) else 0
+	return result
+
+
+## A line that tells saves apart: where the party is and who leads, or the challenge being played.
+func save_label() -> String:
+	var current := run()
+	if current != null and current.challenge != null and screen() != Screen.SETUP:
+		return current.challenge.name
+	var place := data.tag(location())
+	var lead := leader()
+	var where := place.display_name if place != null and place.display_name != "" else (place.name if place != null else "")
+	if lead == null:
+		return where
+	var who := GameText.character_name(world(), data, lead.character.id)
+	return who if where == "" else "%s, %s" % [where, who]
 
 
 ## Asks whoever shows the journal (main.gd) to open it.

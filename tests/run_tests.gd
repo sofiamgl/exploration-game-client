@@ -12,7 +12,15 @@ func _initialize() -> void:
 	_run_all.call_deferred()
 
 
+## Where the tests save: never a player's saves (SaveManager.default_folder), emptied first.
+const TEST_SAVES := "user://test_saves"
+
+
 func _run_all() -> void:
+	SaveManager.default_folder = TEST_SAVES
+	DirAccess.make_dir_recursive_absolute(TEST_SAVES)
+	for file in DirAccess.get_files_at(TEST_SAVES):
+		DirAccess.remove_absolute(TEST_SAVES.path_join(file))
 	var passed := 0
 	var failed := 0
 	for file in DirAccess.get_files_at(TESTS_DIR):

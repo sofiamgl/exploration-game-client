@@ -245,6 +245,32 @@ func answer(input: Dictionary) -> CEStepResult:
 	return _step(_event_step(events.continue_event(self, input)))
 
 
+## The current world as plain data for a save: the world and its run in the
+## save shape (CEWorldSave) and the world event in progress, if any. Null
+## without a world.
+func save() -> Variant:
+	if _current == null:
+		return null
+	return {"world": CEWorldSave.write(_current, current_run()), "event": events.progress()}
+
+
+## Makes [param saved] (what save() gave) the current world: the world, its
+## run, and the event in progress, whose question comes back as waiting.
+## Check it fits this game first (CEWorldSave.missing()).
+func load_world(saved: Dictionary) -> CEStepResult:
+	var world := CEWorld.new(data)
+	var shape: Dictionary = saved["world"]
+	CEWorldSave.restore(world, shape)
+	_worlds.append(world)
+	_current = world
+	if shape.get("playthrough") is Dictionary:
+		_save(CEWorldSave.read_run(world, shape["playthrough"], random))
+	events.restore_progress(saved.get("event"))
+	if not events.has_event_in_progress():
+		return _step(CEStepResult.done())
+	return _step(_event_step(events.resume_event(self)))
+
+
 ## What world events have said since last asked, in order. Taking them clears them.
 func told() -> Array[Dictionary]:
 	if _current == null:

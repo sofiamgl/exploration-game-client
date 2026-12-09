@@ -87,11 +87,9 @@ To go back to the example game, delete `data/game.json`.
 
 ## 7. What the client plays today
 
-The export holds the whole game as it is played: the **challenge loop** (the game's settings, stats, tags, characters, parties, special powers and challenges, with their actions, obstacles, messages and loot), the **interactables and places**, and the **world events**. Between runs, the party walks the **room scene** of its location when the game has one (`game/rooms/<location slug>.tscn`: see [BUILDING_ROOMS.html](BUILDING_ROOMS.html)), and otherwise sees a text room for where it stands (the location's description, "you can see…" the interactables and instances it can reach, and the events on offer); challenges are entered through interactables; world events run as on the web, loot events and listeners included, and ask what they ask on a screen of their own (a text, a party, who leaves, the roster, equipment).
+The export holds the whole game as it is played: the **challenge loop** (the game's settings, stats, tags, characters, parties, special powers and challenges, with their actions, obstacles, messages and loot), the **interactables and places**, and the **world events**. Between runs, the party walks the **room scene** of its location when the game has one (`game/rooms/<location slug>.tscn`: see [BUILDING_ROOMS.html](BUILDING_ROOMS.html)), and otherwise sees a text room for where it stands (the location's description, "you can see…" the interactables and instances it can reach, and the events on offer); challenges are entered through interactables; world events run as on the web, loot events and listeners included, and ask what they ask on a screen of their own (a text, a party, who leaves, the roster, equipment). The game saves itself after every step, and into slots by hand.
 
-| Not there yet | What happens in the client |
-| --- | --- |
-| Saving | One world per session; closing the game loses it. |
+> **Saves and new exports.** A save remembers which export it was made against (the game's slug, `formatVersion` and `rulesVersion`) and refuses to load into another, or into one that no longer has something it names (a deleted character, say). Adding content and exporting again keeps old saves working; deleting content the save uses does not. Saves are kept in Godot's user folder (`user://saves`; *Project → Open User Data Folder* in the editor).
 
 With the game's **developer shortcuts** on (and only in a debug build, which includes running from the editor), the text room also lists the party picker and every open challenge, as the web runner's setup does, and a room has a **Text room** button to reach it.
 

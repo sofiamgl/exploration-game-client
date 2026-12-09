@@ -31,8 +31,18 @@ const JOURNAL_ACTION := &"open_journal"
 ## Whether the player can open the journal (it is kept either way). Off: the
 ## journal key does nothing and every JournalButton hides itself.
 @export var journal_openable := true
+@export_group("Saving")
+## Write the autosave after every step (and as the window closes): what Continue loads.
+@export var autosave := true
+## Manual save slots (0: the autosave only).
+@export_range(0, 9) var save_slots := 3
+## Let the player save by hand anywhere, mid-challenge included. Off: only
+## between runs (rooms and the text room), so a bad roll cannot be replayed.
+@export var save_anywhere := false
 
 var flow: GameFlow
+## The saves of the game being played.
+var saves: SaveManager
 
 var _stages := ""
 var _rooms := ""
@@ -57,6 +67,7 @@ func _ready() -> void:
 	if _rooms == "":
 		_rooms = Room.EXAMPLE_ROOMS if path == EXAMPLE else Room.GAME_ROOMS
 	flow = GameFlow.new(CEEngine.new(result.data))
+	saves = SaveManager.new(result.data)
 	flow.journal_openable = journal_openable
 	flow.journal_requested.connect(open_journal)
 	# Its own canvas layer: a room's camera moves everything else.
@@ -72,6 +83,8 @@ func _ready() -> void:
 
 ## Shows the screen the flow is on: the same one refreshed, or a new one.
 func show_screen() -> void:
+	# After every step (and as a world opens): what Continue loads.
+	_autosave()
 	var kind := flow.screen()
 	var run := flow.run()
 	var room := room_path() if kind == GameFlow.Screen.SETUP else ""
@@ -92,6 +105,46 @@ func show_screen() -> void:
 	_screen.changed.connect(show_screen, CONNECT_DEFERRED)
 	add_child(_screen)
 	_pause_for_journal()
+
+
+## Whether the player may save by hand now (see Save Anywhere).
+func can_save() -> bool:
+	return save_slots > 0 and flow != null and flow.can_save(save_anywhere)
+
+
+## Saves into a manual slot ([method SaveManager.slot]), when the player may save now.
+func save_game(name: String) -> Error:
+	if not can_save():
+		return ERR_UNAVAILABLE
+	return saves.write(name, flow)
+
+
+## Carries on from a save: "" when it did, else why not (as the player reads it).
+func load_game(name: String) -> String:
+	var why := saves.load_into(name, flow)
+	if why == "":
+		_shown = ""
+		show_screen()
+	return why
+
+
+## Starts the game over in a new world.
+func new_game() -> void:
+	flow.start()
+	_shown = ""
+	show_screen()
+
+
+func _autosave() -> void:
+	if autosave and flow != null and flow.world() != null:
+		var error := saves.write(SaveManager.AUTOSAVE, flow)
+		if error != OK:
+			push_warning("The autosave could not be written (%s)." % error_string(error))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_autosave()
 
 
 ## The room scene for where the party stands now, or "" for the text room

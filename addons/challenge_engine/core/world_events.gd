@@ -134,6 +134,53 @@ func continue_event(engine: CEEngine, input: Dictionary) -> Result:
 	return _advance(engine, event)
 
 
+## Where an event in progress stands (the backend keeps it in the session),
+## as plain data for a save: null when none is.
+func progress() -> Variant:
+	if _event_id == ChallengeEngine.NONE and _queue == null:
+		return null
+	var answers: Array = []
+	for index: int in _inputs:
+		answers.append({"effect": index, "answers": _inputs[index]})
+	return {
+		"event": _event_id,
+		"effectIndex": _effect_index,
+		"answers": answers,
+		"queue": _queue,
+		"listenerRounds": _listener_rounds,
+	}
+
+
+## Puts back where an event stood (progress()), or nothing in progress for null.
+func restore_progress(saved: Variant) -> void:
+	_event_id = ChallengeEngine.NONE
+	_effect_index = 0
+	_inputs = {}
+	_queue = null
+	_listener_rounds = 0
+	if not saved is Dictionary:
+		return
+	_event_id = int(saved["event"])
+	_effect_index = int(saved["effectIndex"])
+	for row: Dictionary in saved["answers"]:
+		_inputs[int(row["effect"])] = (row["answers"] as Array).duplicate(true)
+	if saved["queue"] is Array:
+		var ids: Array[int] = []
+		for id: Variant in saved["queue"]:
+			ids.append(int(id))
+		_queue = ids
+	_listener_rounds = int(saved["listenerRounds"])
+
+
+## Replays the event in progress without a new answer, to learn what it asks
+## (WorldEventService::resumeEvent()).
+func resume_event(engine: CEEngine) -> Result:
+	var event := current_event(engine)
+	if event == null:
+		return Result.completed()
+	return _advance(engine, event)
+
+
 func has_event_in_progress() -> bool:
 	return _event_id != ChallengeEngine.NONE
 
