@@ -84,7 +84,7 @@ A challenge with no stage of its own plays on the **default stage**, which is to
 
 * **Slugs on actions and obstacles.** Done (formatVersion 2): unique within their challenge, filled from the name like the others, required by the export. Special powers and loot probably too, later (a power's icon, a reward's picture).
 * **What a step changed, as events.** For reactions to watch: the action played, the powers used, progress gained, stats changed, obstacles that came and went, tags granted and removed, actions unlocked and locked, how the run ended. These can be worked out on the client by comparing the run before and after a step, so neither the rules port nor the contract needs to change.
-* **Interactables, places and world events in the export.** This is already the next layer of the roadmap (`CLIENT_EXPORT_SKETCH.md`, phase 6). The backend already gives interactables and world events slugs, so room nodes and touch triggers can name them once they're exported.
+* **Interactables, places and world events in the export.** Done (formatVersions 3 and 4): room nodes and touch triggers name interactables and world events by slug, and every input an event asks for, the roster and equipment screens included, has its answers in the contract.
 
 ## How this reorders the work
 
