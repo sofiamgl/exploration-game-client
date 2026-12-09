@@ -12,7 +12,7 @@ const FIXTURE := "res://contract/examples/fixture.json"
 
 ## The entry scene on the example game, opening as main.tscn says (the title menu), unless [param start_with] says otherwise.
 func _main(start_with := 0) -> Node:
-	var main: Node = load("res://ui/main.tscn").instantiate()
+	var main: Node = (load("res://ui/main.tscn") as PackedScene).instantiate()
 	main.set("game_file", FIXTURE)
 	main.set("start_with", start_with)
 	(Engine.get_main_loop() as SceneTree).root.add_child(main)

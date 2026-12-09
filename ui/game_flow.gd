@@ -126,7 +126,9 @@ func load_state(state: Dictionary) -> CEStepResult:
 	journal.entries.assign(state.get("journal", []))
 	shown_location = int(state.get("shownLocation", ChallengeEngine.NONE))
 	var spot: Variant = state.get("leaderSpot")
-	leader_spot = Vector2(float(spot[0]), float(spot[1])) if spot is Array else null
+	leader_spot = null
+	if spot is Array:
+		leader_spot = Vector2(float(spot[0]), float(spot[1]))
 	last_changes = null
 	# Its opening is in the journal already.
 	_opened_run = run().get_instance_id() if run() != null and (run().started or run().forced) else 0
@@ -138,9 +140,9 @@ func save_label() -> String:
 	var current := run()
 	if current != null and current.challenge != null and screen() != Screen.SETUP:
 		return current.challenge.name
-	var place := data.tag(location())
+	var here := data.tag(location())
 	var lead := leader()
-	var where := place.display_name if place != null and place.display_name != "" else (place.name if place != null else "")
+	var where := here.display_name if here != null and here.display_name != "" else (here.name if here != null else "")
 	if lead == null:
 		return where
 	var who := GameText.character_name(world(), data, lead.character.id)

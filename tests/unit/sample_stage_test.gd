@@ -21,7 +21,7 @@ class HighRolls extends CERandomSource:
 func _sample() -> ChallengeStage:
 	var flow := GameFlow.new(CEEngine.new(CEExportLoader.load_file(FIXTURE).data, HighRolls.new()))
 	flow.start()
-	var stage: ChallengeStage = load(SAMPLE).instantiate()
+	var stage: ChallengeStage = (load(SAMPLE) as PackedScene).instantiate()
 	stage.flow = flow
 	(Engine.get_main_loop() as SceneTree).root.add_child(stage)
 	return stage

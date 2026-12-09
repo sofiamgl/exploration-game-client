@@ -44,7 +44,7 @@ func _flow(rolls: CERandomSource = HighRolls.new()) -> GameFlow:
 
 ## The default stage with [param extra] added under it, on the tree.
 func _stage(flow: GameFlow, extra: Array[Node]) -> ChallengeStage:
-	var stage: ChallengeStage = load(STAGE).instantiate()
+	var stage: ChallengeStage = (load(STAGE) as PackedScene).instantiate()
 	stage.flow = flow
 	for node in extra:
 		stage.add_child(node)

@@ -33,10 +33,11 @@ static func expected(scenario: String) -> Array:
 ## This port's lines for the scenario (header first); check [member error] after.
 func play(scenario: String) -> Array:
 	var dir := RECORDED_DIR.path_join(scenario)
-	var script: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("script.json")))
-	if not (script is Dictionary):
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("script.json")))
+	if not (parsed is Dictionary):
 		error = "%s: script.json is not JSON." % scenario
 		return []
+	var script: Dictionary = parsed
 	var game_path := dir.path_join(str(script.get("game", "game.json"))).simplify_path()
 	var loaded := CEExportLoader.load_file(game_path)
 	if not loaded.ok():
@@ -79,18 +80,30 @@ func play(scenario: String) -> Array:
 			error = "%s, step %d: the step gives %d roll(s) more than the engine drew." % [scenario, number, rolls.remaining()]
 			return lines
 
+		var refusal: Variant = null
+		if not result.is_done():
+			refusal = result.refusal
+		# Filled in the order the lines list them: filling text may draw.
+		var told := text.fill_messages(engine.told())
+		var waiting: Variant = _filled_waiting(result.waiting, text)
+		var messages: Variant = null
+		if run != null and run.messages_to_show != null:
+			messages = text.fill_messages(run.messages_to_show)
+		var state: Variant = null
+		if world != null:
+			state = CEWorldSave.write(world, run)
 		lines.append({
 			"step": number,
 			"op": step["op"],
-			"refusal": null if result.is_done() else result.refusal,
+			"refusal": refusal,
 			"worldEvents": result.world_events,
 			"situation": situation,
 			"place": place,
-			"told": text.fill_messages(engine.told()),
-			"waiting": _filled_waiting(result.waiting, text),
-			"messages": null if run == null or run.messages_to_show == null else text.fill_messages(run.messages_to_show),
+			"told": told,
+			"waiting": waiting,
+			"messages": messages,
 			"offered": engine.offered(),
-			"state": null if world == null else CEWorldSave.write(world, run),
+			"state": state,
 			"draws": recording.take_draws(),
 		})
 		if reload_after_each_step and engine.current_world() != null:
@@ -146,36 +159,40 @@ static func _filled_waiting(waiting: Variant, text: CEStaticTextVariables) -> Va
 	return waiting
 
 
-## The first place where [param actual] differs from [param expected], as
+## The first place where [param got] differs from [param want], as
 ## "path: expected …, got …", or "" when they match. Numbers compare by value
 ## (JSON parsing makes every number a float).
-static func first_difference(expected: Variant, actual: Variant, path: String = "") -> String:
+static func first_difference(want: Variant, got: Variant, path: String = "") -> String:
 	var numbers := [TYPE_INT, TYPE_FLOAT]
-	if typeof(expected) in numbers and typeof(actual) in numbers:
-		return "" if float(expected) == float(actual) else _differs(path, expected, actual)
-	if expected is Dictionary and actual is Dictionary:
-		var keys: Array = expected.keys()
-		for key: Variant in actual.keys():
+	if typeof(want) in numbers and typeof(got) in numbers:
+		return "" if float(want) == float(got) else _differs(path, want, got)
+	if want is Dictionary and got is Dictionary:
+		var want_dict: Dictionary = want
+		var got_dict: Dictionary = got
+		var keys: Array = want_dict.keys()
+		for key: Variant in got_dict.keys():
 			if not keys.has(key):
 				keys.append(key)
 		keys.sort()
 		for key: Variant in keys:
-			if not expected.has(key) or not actual.has(key):
-				return _differs("%s.%s" % [path, key], expected.get(key, "(missing)"), actual.get(key, "(missing)"))
-			var inner := first_difference(expected[key], actual[key], "%s.%s" % [path, key])
+			if not want_dict.has(key) or not got_dict.has(key):
+				return _differs("%s.%s" % [path, key], want_dict.get(key, "(missing)"), got_dict.get(key, "(missing)"))
+			var inner := first_difference(want_dict[key], got_dict[key], "%s.%s" % [path, key])
 			if inner != "":
 				return inner
 		return ""
-	if expected is Array and actual is Array:
-		for i in mini(expected.size(), actual.size()):
-			var inner := first_difference(expected[i], actual[i], "%s[%d]" % [path, i])
+	if want is Array and got is Array:
+		var want_list: Array = want
+		var got_list: Array = got
+		for i in mini(want_list.size(), got_list.size()):
+			var inner := first_difference(want_list[i], got_list[i], "%s[%d]" % [path, i])
 			if inner != "":
 				return inner
-		return "" if expected.size() == actual.size() else _differs(path, expected, actual)
-	if typeof(expected) != typeof(actual) or expected != actual:
-		return _differs(path, expected, actual)
+		return "" if want_list.size() == got_list.size() else _differs(path, want, got)
+	if typeof(want) != typeof(got) or want != got:
+		return _differs(path, want, got)
 	return ""
 
 
-static func _differs(path: String, expected: Variant, actual: Variant) -> String:
-	return "%s: expected %s, got %s" % [path.trim_prefix("."), JSON.stringify(expected), JSON.stringify(actual)]
+static func _differs(path: String, want: Variant, got: Variant) -> String:
+	return "%s: expected %s, got %s" % [path.trim_prefix("."), JSON.stringify(want), JSON.stringify(got)]

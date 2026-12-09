@@ -32,7 +32,7 @@ func _play_to_the_end(flow: GameFlow) -> void:
 
 ## The entry scene on the example game, between runs after the opening was won.
 func _main(rooms := "") -> Node:
-	var main: Node = load("res://ui/main.tscn").instantiate()
+	var main: Node = (load("res://ui/main.tscn") as PackedScene).instantiate()
 	main.set("game_file", FIXTURE)
 	main.set("start_with", 1)  # StartWith.NEW_GAME: past the title menu
 	main.set("rooms", rooms)

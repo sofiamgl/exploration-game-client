@@ -154,14 +154,14 @@ func test_actions_and_obstacles_carry_their_slugs() -> void:
 
 func test_a_reference_to_nothing_is_refused() -> void:
 	var example := _example()
-	example["parties"][0]["members"].append(999)
+	(example["parties"][0]["members"] as Array).append(999)
 	var result := CEExportLoader.load_dict(example)
 	assert_eq(result.errors, PackedStringArray(["Party 50 names character 999, which the export does not hold."]))
 
 
 func test_an_action_naming_another_challenges_action_is_refused() -> void:
 	var example := _example()
-	example["challenges"][0]["actions"][0]["unlockActions"].append(999)
+	(example["challenges"][0]["actions"][0]["unlockActions"] as Array).append(999)
 	var result := CEExportLoader.load_dict(example)
 	assert_eq(result.errors, PackedStringArray(["Action 62 names action 999, which is not in its challenge."]))
 

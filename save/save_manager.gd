@@ -71,9 +71,10 @@ func read(name: String) -> Variant:
 
 
 ## Why [param saved] cannot be loaded into this game, as the player reads it, or "".
-func problem(saved: Variant) -> String:
-	if not saved is Dictionary or not (saved as Dictionary).has("state"):
+func problem(read_back: Variant) -> String:
+	if not read_back is Dictionary or not (read_back as Dictionary).has("state"):
 		return tr("This save cannot be read.")
+	var saved: Dictionary = read_back
 	if int(saved.get("layout", 0)) != LAYOUT:
 		return tr("This save was made by another version of the game.")
 	if str(saved.get("game", "")) != data.game.slug:
@@ -110,13 +111,14 @@ func list(slots: int, autosave := true) -> Array[Dictionary]:
 		names.append(SaveManager.slot(number))
 	var found: Array[Dictionary] = []
 	for name in names:
-		var saved: Variant = read(name)
+		var read_back: Variant = read(name)
+		var saved: Dictionary = read_back if read_back is Dictionary else {}
 		found.append({
 			"name": name,
-			"exists": saved != null or has(name),
-			"label": str(saved.get("label", "")) if saved is Dictionary else "",
-			"savedAt": int(saved.get("savedAt", 0)) if saved is Dictionary else 0,
-			"problem": problem(saved) if has(name) else "",
+			"exists": read_back != null or has(name),
+			"label": str(saved.get("label", "")),
+			"savedAt": int(saved.get("savedAt", 0)),
+			"problem": problem(read_back) if has(name) else "",
 		})
 	return found
 

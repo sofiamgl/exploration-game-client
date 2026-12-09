@@ -21,7 +21,7 @@ class HighRolls extends CERandomSource:
 
 ## The entry scene with the quartermaster's event [param event_id] waiting.
 func _main(event_id: int) -> Node:
-	var main: Node = load("res://ui/main.tscn").instantiate()
+	var main: Node = (load("res://ui/main.tscn") as PackedScene).instantiate()
 	main.set("game_file", FIXTURE)
 	main.set("start_with", 1)  # StartWith.NEW_GAME: past the title menu
 	(Engine.get_main_loop() as SceneTree).root.add_child(main)
@@ -133,8 +133,8 @@ func test_dragging_adds_moves_and_takes_out_and_the_zones_take_only_what_they_ca
 	roster._dropped_on_pool(_card(roster, "c:42").payload)
 	main.call("show_screen")
 	var parties: Array = _flow(main).waiting["parties"]
-	assert_eq(parties[0]["members"].size(), 1, "Ana stays")
-	assert_eq(parties[1]["members"].size(), 2, "Dara and Bram")
+	assert_eq((parties[0]["members"] as Array).size(), 1, "Ana stays")
+	assert_eq((parties[1]["members"] as Array).size(), 2, "Dara and Bram")
 	main.free()
 
 

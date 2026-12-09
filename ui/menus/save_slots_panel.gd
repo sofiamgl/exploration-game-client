@@ -56,14 +56,14 @@ func _draw_list() -> void:
 		list.add_child(button)
 
 
-func _chosen(name: String) -> void:
+func _chosen(slot_name: String) -> void:
 	var main := menus.main
 	if mode == Mode.SAVE:
-		var error: Error = main.call("save_game", name)
+		var error: Error = main.call("save_game", slot_name)
 		_say(tr("Saved.") if error == OK else tr("Could not save (%s).") % error_string(error))
 		_draw_list()
 		return
-	var why := str(main.call("load_game", name))
+	var why := str(main.call("load_game", slot_name))
 	if why == "":
 		menus.close()
 	else:
@@ -78,8 +78,8 @@ func _say(text: String) -> void:
 
 ## "Slot 1 · The old forest, Ana · 2026-12-09 14:03", or "Slot 2 · Empty".
 func _line(entry: Dictionary) -> String:
-	var name := str(entry["name"])
-	var title := tr("Autosave") if name == SaveManager.AUTOSAVE else tr("Slot %s") % name.trim_prefix("slot_")
+	var slot_name := str(entry["name"])
+	var title := tr("Autosave") if slot_name == SaveManager.AUTOSAVE else tr("Slot %s") % slot_name.trim_prefix("slot_")
 	if not bool(entry["exists"]):
 		return "%s · %s" % [title, tr("Empty")]
 	var parts: PackedStringArray = [title]

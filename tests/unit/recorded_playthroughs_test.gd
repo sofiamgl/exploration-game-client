@@ -38,7 +38,7 @@ func _play_all(reload: bool) -> void:
 				break
 			difference = ScenarioPlayer.first_difference(expected[i], actual[i])
 			if difference != "":
-				difference = "%s (op %s)" % [difference, expected[i].get("op", "header")]
+				difference = "%s (op %s)" % [difference, (expected[i] as Dictionary).get("op", "header")]
 				difference = ("step %d, " % (i - 1) if i > 0 else "header, ") + difference
 				break
 		if difference == "" and actual.size() != expected.size():

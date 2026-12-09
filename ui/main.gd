@@ -136,15 +136,15 @@ func can_save() -> bool:
 
 
 ## Saves into a manual slot ([method SaveManager.slot]), when the player may save now.
-func save_game(name: String) -> Error:
+func save_game(slot_name: String) -> Error:
 	if not can_save():
 		return ERR_UNAVAILABLE
-	return saves.write(name, flow)
+	return saves.write(slot_name, flow)
 
 
 ## Carries on from a save: "" when it did, else why not (as the player reads it).
-func load_game(name: String) -> String:
-	var why := saves.load_into(name, flow)
+func load_game(slot_name: String) -> String:
+	var why := saves.load_into(slot_name, flow)
 	if why == "":
 		_shown = ""
 		show_screen()
