@@ -12,6 +12,8 @@ signal changed
 ## A step was refused, with the reason as the player reads it (a NoticeLabel shows it).
 signal refused(text: String)
 ## The screen redrew in place after a step (see [method refresh]): parts redraw.
+## Emitted by the screens that refresh (RunScreen, Room), not here.
+@warning_ignore("unused_signal")
 signal refreshed
 
 var flow: GameFlow
