@@ -102,6 +102,7 @@ func _card(under: Node, key: String) -> ArrangeCard:
 	return null
 
 
-func _focus(control: Control) -> void:
-	if is_instance_valid(control) and control.is_inside_tree() and control.is_visible_in_tree():
-		control.grab_focus()
+## Untyped: a card freed by then cannot be passed as a Control.
+func _focus(control: Variant) -> void:
+	if is_instance_valid(control) and (control as Control).is_inside_tree() and (control as Control).is_visible_in_tree():
+		(control as Control).grab_focus()

@@ -14,10 +14,14 @@ func _initialize() -> void:
 
 ## Where the tests save: never a player's saves (SaveManager.default_folder), emptied first.
 const TEST_SAVES := "user://test_saves"
+## Nor a player's settings (GameSettings.path), started afresh.
+const TEST_SETTINGS := "user://test_settings.cfg"
 
 
 func _run_all() -> void:
 	SaveManager.default_folder = TEST_SAVES
+	GameSettings.path = TEST_SETTINGS
+	DirAccess.remove_absolute(TEST_SETTINGS)
 	DirAccess.make_dir_recursive_absolute(TEST_SAVES)
 	for file in DirAccess.get_files_at(TEST_SAVES):
 		DirAccess.remove_absolute(TEST_SAVES.path_join(file))

@@ -100,7 +100,7 @@ The roadmap's step 6 widens the engine in layers. With this target, the presenta
 5. **The roster and equipment screens, saving, menus**, in three parts:
    * **5a.** The roster and equipment screens: their waiting shapes and answers in the contract (refusals as codes the client words), the port, and default screens where every change works by click, keyboard or gamepad, and by dragging. *(Done: the `roster` and `equipment` scenarios; ARCHITECTURE.md → Screens.)*
    * **5b.** Saving: an autosave written after every step (what *Continue* loads) and a few manual slots (`main.tscn`, 3 by default; 0 for none). Manual saves between runs only by default, with a `main.tscn` switch to allow them anywhere, mid-challenge included. A save carries the game's slug and format and rules versions, and one made for another refuses to load. *(Done: `save/SaveManager`; ARCHITECTURE.md → Screens → Saving. Its screens are 5c's menus.)*
-   * **5c.** Menus: a title menu (Continue, New game, Load, Settings, Quit) and a pause menu on Esc (Resume, Save, Load, Settings, Quit to title). Settings: window mode, volume (master, music, effects buses), language (hidden with one), text speed (letter by letter), kept between sessions.
+   * **5c.** Menus: a title menu (Continue, New game, Load, Settings, Quit) and a pause menu on Esc (Resume, Save, Load, Settings, Quit to title). Settings: window mode, volume (master, music, effects buses), language (hidden with one), text speed (letter by letter), kept between sessions. *(Done: `ui/menus/`; ARCHITECTURE.md → Screens → Menus, Settings.)*
 
 Art stays placeholder throughout. Each game replaces it.
 

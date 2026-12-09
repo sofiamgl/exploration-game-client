@@ -109,6 +109,7 @@ func _button(container: Node, text: String) -> Button:
 func _main() -> Node:
 	var main: Node = load("res://ui/main.tscn").instantiate()
 	main.set("game_file", FIXTURE)
+	main.set("start_with", 1)  # StartWith.NEW_GAME: past the title menu
 	(Engine.get_main_loop() as SceneTree).root.add_child(main)
 	return main
 
@@ -124,6 +125,7 @@ func test_the_entry_scene_plays_the_example_game_on_its_sample_stage() -> void:
 func test_a_game_looks_for_its_stages_in_its_own_folder() -> void:
 	var main: Node = load("res://ui/main.tscn").instantiate()
 	main.set("game_file", FIXTURE)
+	main.set("start_with", 1)  # StartWith.NEW_GAME: past the title menu
 	main.set("stages", ChallengeStage.GAME_STAGES)
 	(Engine.get_main_loop() as SceneTree).root.add_child(main)
 	assert_eq((main.call("current_screen") as GameScreen).scene_file_path, STAGE, "game/challenges has no pass.tscn")

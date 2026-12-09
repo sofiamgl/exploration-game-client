@@ -28,7 +28,7 @@ func open(journal: Journal) -> void:
 		var messages := VBoxContainer.new()
 		var shown: Array[Dictionary] = []
 		shown.assign(entry["messages"])
-		MessageView.fill(messages, shown)
+		MessageView.fill(messages, shown, "", false)
 		_entries.add_child(messages)
 	_empty.visible = journal.entries.is_empty()
 	visible = true

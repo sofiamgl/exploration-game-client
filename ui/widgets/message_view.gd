@@ -36,7 +36,10 @@ static func make(message: Dictionary, portrait_right := false) -> MessageView:
 
 
 ## Fills [param box] with the messages, or with [param empty_note] when there are none.
-static func fill(box: Container, messages: Array[Dictionary], empty_note := "") -> void:
+## With [param typed], new text appears letter by letter at the player's
+## text speed (Typewriter); text the box already showed appears at once.
+static func fill(box: Container, messages: Array[Dictionary], empty_note := "", typed := true) -> void:
+	var before := _texts(box)
 	for child in box.get_children():
 		box.remove_child(child)
 		child.queue_free()
@@ -53,6 +56,26 @@ static func fill(box: Container, messages: Array[Dictionary], empty_note := "") 
 		if not view.vertical:
 			portraits += 1
 		box.add_child(view)
+	if typed and GameSettings.text_speed > 0 and _texts(box) != before:
+		var labels: Array[RichTextLabel] = []
+		for view in box.get_children():
+			for child in view.get_children():
+				if child is RichTextLabel:
+					labels.append(child as RichTextLabel)
+		var typewriter := Typewriter.new()
+		box.add_child(typewriter)
+		typewriter.type(labels, GameSettings.text_speed)
+
+
+## The message texts a box shows (to tell whether a redraw changed them).
+static func _texts(box: Container) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for view in box.get_children():
+		if view is MessageView:
+			for child in view.get_children():
+				if child is RichTextLabel:
+					found.append((child as RichTextLabel).text)
+	return found
 
 
 static func _text(bbcode: String) -> RichTextLabel:

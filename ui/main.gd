@@ -16,11 +16,23 @@ const EVENT := preload("res://ui/screens/event_screen.tscn")
 const ROSTER := preload("res://ui/screens/roster_screen.tscn")
 const EQUIPMENT := preload("res://ui/screens/equipment_screen.tscn")
 const JOURNAL := preload("res://ui/journal/journal_overlay.tscn")
+const MENUS := preload("res://ui/menus/game_menus.tscn")
+## The input action that opens the pause menu, and goes back in the menus (Escape, a gamepad's Start).
+const PAUSE_ACTION := &"pause"
+
+## What the game opens on.
+enum StartWith {
+	TITLE_MENU, ## The title menu: Continue, New game, Load, Settings, Quit.
+	NEW_GAME, ## A new world at once (handy while building the game).
+	CONTINUE, ## The autosave at once, or a new world when there is none.
+}
 ## The input action that opens and closes the journal (Project Settings → Input Map).
 const JOURNAL_ACTION := &"open_journal"
 
 ## The export to play. Empty: data/game.json, or the contract's example game when there is none.
 @export_file("*.json") var game_file := ""
+## What the game opens on.
+@export var start_with := StartWith.TITLE_MENU
 ## Where challenge stages are looked up: <folder>/<challenge slug>.tscn.
 ## Empty: res://game/challenges, or res://examples/challenges when playing the
 ## contract's example game (which has a sample stage there).
@@ -50,6 +62,7 @@ var _screen: GameScreen = null
 ## What the screen shows: the flow's screen and the run's instance id.
 var _shown := ""
 var _journal: JournalOverlay = null
+var _menus: GameMenus = null
 
 
 func _ready() -> void:
@@ -70,15 +83,25 @@ func _ready() -> void:
 	saves = SaveManager.new(result.data)
 	flow.journal_openable = journal_openable
 	flow.journal_requested.connect(open_journal)
+	GameSettings.load_and_apply()
 	# Its own canvas layer: a room's camera moves everything else.
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
 	_journal = JOURNAL.instantiate()
 	layer.add_child(_journal)
-	_journal.visibility_changed.connect(_pause_for_journal)
-	flow.start()
-	show_screen()
+	_journal.visibility_changed.connect(_pause_screen)
+	_menus = MENUS.instantiate()
+	_menus.main = self
+	add_child(_menus)
+	_menus.open_changed.connect(_pause_screen)
+	match start_with:
+		StartWith.NEW_GAME:
+			new_game()
+		StartWith.CONTINUE:
+			continue_game()
+		_:
+			_menus.open_title()
 
 
 ## Shows the screen the flow is on: the same one refreshed, or a new one.
@@ -104,7 +127,7 @@ func show_screen() -> void:
 	# Deferred: the step that emits it runs inside the old screen's button handler.
 	_screen.changed.connect(show_screen, CONNECT_DEFERRED)
 	add_child(_screen)
-	_pause_for_journal()
+	_pause_screen()
 
 
 ## Whether the player may save by hand now (see Save Anywhere).
@@ -130,9 +153,41 @@ func load_game(name: String) -> String:
 
 ## Starts the game over in a new world.
 func new_game() -> void:
+	_menus.close()
 	flow.start()
 	_shown = ""
 	show_screen()
+
+
+## Carries on from the autosave, or starts a new world when there is none this game can load.
+func continue_game() -> void:
+	_menus.close()
+	if not saves.has(SaveManager.AUTOSAVE) or load_game(SaveManager.AUTOSAVE) != "":
+		new_game()
+
+
+## Saves where the game stands (the autosave) and goes back to the title menu.
+func quit_to_title() -> void:
+	_autosave()
+	_journal.hide()
+	if _screen != null:
+		remove_child(_screen)
+		_screen.queue_free()
+		_screen = null
+	_shown = ""
+	_menus.open_title()
+
+
+## Saves where the game stands (the autosave) and quits.
+func quit_game() -> void:
+	if _screen != null:
+		_autosave()
+	get_tree().quit()
+
+
+## The menus over the game (title, pause, save slots, settings).
+func menus() -> GameMenus:
+	return _menus
 
 
 func _autosave() -> void:
@@ -165,7 +220,16 @@ func open_journal() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if flow == null or not InputMap.has_action(JOURNAL_ACTION) or not event.is_action_pressed(JOURNAL_ACTION):
+	if flow == null or _screen == null or _menus.is_open():
+		return
+	if InputMap.has_action(PAUSE_ACTION) and event.is_action_pressed(PAUSE_ACTION):
+		get_viewport().set_input_as_handled()
+		if _journal.visible:
+			_journal.hide()
+		else:
+			_menus.open_pause()
+		return
+	if not InputMap.has_action(JOURNAL_ACTION) or not event.is_action_pressed(JOURNAL_ACTION):
 		return
 	if _journal.visible:
 		_journal.hide()
@@ -174,10 +238,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## The screen waits (a room's leader stands still) while the journal is open.
-func _pause_for_journal() -> void:
+## The screen waits (a room's leader stands still) while the journal or a menu is open.
+func _pause_screen() -> void:
 	if _screen != null:
-		_screen.process_mode = Node.PROCESS_MODE_DISABLED if _journal.visible else Node.PROCESS_MODE_INHERIT
+		var waits := _journal.visible or (_menus != null and _menus.is_open())
+		_screen.process_mode = Node.PROCESS_MODE_DISABLED if waits else Node.PROCESS_MODE_INHERIT
 
 
 func _instantiate(kind: GameFlow.Screen, room: String) -> GameScreen:

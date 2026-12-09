@@ -24,6 +24,7 @@ class HighRolls extends CERandomSource:
 func _main(opening := false) -> Node:
 	var main: Node = load("res://ui/main.tscn").instantiate()
 	main.set("game_file", FIXTURE)
+	main.set("start_with", 1)  # StartWith.NEW_GAME: past the title menu
 	(Engine.get_main_loop() as SceneTree).root.add_child(main)
 	var flow: GameFlow = main.get("flow")
 	flow.engine.random = HighRolls.new()

@@ -1,0 +1,331 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/menus/game_menus.gd" id="1_menus"]
+[ext_resource type="Script" path="res://ui/menus/title_menu.gd" id="2_title"]
+[ext_resource type="Script" path="res://ui/menus/pause_menu.gd" id="3_pause"]
+[ext_resource type="Script" path="res://ui/menus/save_slots_panel.gd" id="4_slots"]
+[ext_resource type="Script" path="res://ui/menus/settings_panel.gd" id="5_settings"]
+
+[node name="GameMenus" type="CanvasLayer" node_paths=PackedStringArray("title_menu", "pause_menu", "slots", "settings", "dim")]
+layer = 20
+script = ExtResource("1_menus")
+title_menu = NodePath("TitleMenu")
+pause_menu = NodePath("PauseMenu")
+slots = NodePath("SaveSlots")
+settings = NodePath("Settings")
+dim = NodePath("Dim")
+
+[node name="Dim" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="TitleMenu" type="Control" parent="." node_paths=PackedStringArray("game_name", "continue_button", "new_game_button", "load_button", "settings_button", "quit_button")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+layout_mode = 3
+script = ExtResource("2_title")
+game_name = NodePath("Center/Box/GameName")
+continue_button = NodePath("Center/Box/Continue")
+new_game_button = NodePath("Center/Box/NewGame")
+load_button = NodePath("Center/Box/Load")
+settings_button = NodePath("Center/Box/Settings")
+quit_button = NodePath("Center/Box/Quit")
+
+[node name="Background" type="ColorRect" parent="TitleMenu"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+layout_mode = 1
+color = Color(0.1, 0.11, 0.13, 1)
+
+[node name="Center" type="CenterContainer" parent="TitleMenu"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+layout_mode = 1
+
+[node name="Box" type="VBoxContainer" parent="TitleMenu/Center"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="GameName" type="Label" parent="TitleMenu/Center/Box"]
+layout_mode = 2
+theme_type_variation = &"HeaderLarge"
+text = "Game"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Space" type="Control" parent="TitleMenu/Center/Box"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+
+[node name="Continue" type="Button" parent="TitleMenu/Center/Box"]
+layout_mode = 2
+text = "Continue"
+
+[node name="NewGame" type="Button" parent="TitleMenu/Center/Box"]
+layout_mode = 2
+text = "New game"
+
+[node name="Load" type="Button" parent="TitleMenu/Center/Box"]
+layout_mode = 2
+text = "Load"
+
+[node name="Settings" type="Button" parent="TitleMenu/Center/Box"]
+layout_mode = 2
+text = "Settings"
+
+[node name="Quit" type="Button" parent="TitleMenu/Center/Box"]
+layout_mode = 2
+text = "Quit"
+
+[node name="PauseMenu" type="Control" parent="." node_paths=PackedStringArray("resume_button", "save_button", "save_note", "load_button", "settings_button", "title_button", "quit_button")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+layout_mode = 3
+script = ExtResource("3_pause")
+resume_button = NodePath("Center/Dialog/Box/Resume")
+save_button = NodePath("Center/Dialog/Box/Save")
+save_note = NodePath("Center/Dialog/Box/SaveNote")
+load_button = NodePath("Center/Dialog/Box/Load")
+settings_button = NodePath("Center/Dialog/Box/Settings")
+title_button = NodePath("Center/Dialog/Box/Title")
+quit_button = NodePath("Center/Dialog/Box/Quit")
+
+[node name="Center" type="CenterContainer" parent="PauseMenu"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+layout_mode = 1
+
+[node name="Dialog" type="PanelContainer" parent="PauseMenu/Center"]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_type_variation = &"DialogPanel"
+
+[node name="Box" type="VBoxContainer" parent="PauseMenu/Center/Dialog"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Heading" type="Label" parent="PauseMenu/Center/Dialog/Box"]
+layout_mode = 2
+theme_type_variation = &"HeaderMedium"
+text = "Paused"
+
+[node name="Resume" type="Button" parent="PauseMenu/Center/Dialog/Box"]
+layout_mode = 2
+text = "Resume"
+
+[node name="Save" type="Button" parent="PauseMenu/Center/Dialog/Box"]
+layout_mode = 2
+text = "Save"
+
+[node name="SaveNote" type="Label" parent="PauseMenu/Center/Dialog/Box"]
+layout_mode = 2
+theme_type_variation = &"EmptyNote"
+text = "You can save between challenges."
+autowrap_mode = 3
+
+[node name="Load" type="Button" parent="PauseMenu/Center/Dialog/Box"]
+layout_mode = 2
+text = "Load"
+
+[node name="Settings" type="Button" parent="PauseMenu/Center/Dialog/Box"]
+layout_mode = 2
+text = "Settings"
+
+[node name="Title" type="Button" parent="PauseMenu/Center/Dialog/Box"]
+layout_mode = 2
+text = "Quit to title"
+
+[node name="Quit" type="Button" parent="PauseMenu/Center/Dialog/Box"]
+layout_mode = 2
+text = "Quit game"
+
+[node name="SaveSlots" type="Control" parent="." node_paths=PackedStringArray("heading", "list", "note", "back_button")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+layout_mode = 3
+script = ExtResource("4_slots")
+heading = NodePath("Center/Dialog/Box/Heading")
+list = NodePath("Center/Dialog/Box/List")
+note = NodePath("Center/Dialog/Box/Note")
+back_button = NodePath("Center/Dialog/Box/Back")
+
+[node name="Center" type="CenterContainer" parent="SaveSlots"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+layout_mode = 1
+
+[node name="Dialog" type="PanelContainer" parent="SaveSlots/Center"]
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+theme_type_variation = &"DialogPanel"
+
+[node name="Box" type="VBoxContainer" parent="SaveSlots/Center/Dialog"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Heading" type="Label" parent="SaveSlots/Center/Dialog/Box"]
+layout_mode = 2
+theme_type_variation = &"HeaderMedium"
+text = "Load"
+
+[node name="List" type="VBoxContainer" parent="SaveSlots/Center/Dialog/Box"]
+layout_mode = 2
+
+[node name="Note" type="Label" parent="SaveSlots/Center/Dialog/Box"]
+layout_mode = 2
+theme_type_variation = &"Notice"
+autowrap_mode = 3
+
+[node name="Back" type="Button" parent="SaveSlots/Center/Dialog/Box"]
+layout_mode = 2
+text = "Back"
+
+[node name="Settings" type="Control" parent="." node_paths=PackedStringArray("window_mode", "master_volume", "music_volume", "effects_volume", "language", "language_row", "text_speed", "back_button")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+layout_mode = 3
+script = ExtResource("5_settings")
+window_mode = NodePath("Center/Dialog/Box/WindowRow/WindowMode")
+master_volume = NodePath("Center/Dialog/Box/MasterRow/Master")
+music_volume = NodePath("Center/Dialog/Box/MusicRow/Music")
+effects_volume = NodePath("Center/Dialog/Box/EffectsRow/Effects")
+language = NodePath("Center/Dialog/Box/LanguageRow/Language")
+language_row = NodePath("Center/Dialog/Box/LanguageRow")
+text_speed = NodePath("Center/Dialog/Box/TextSpeedRow/TextSpeed")
+back_button = NodePath("Center/Dialog/Box/Back")
+
+[node name="Center" type="CenterContainer" parent="Settings"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+layout_mode = 1
+
+[node name="Dialog" type="PanelContainer" parent="Settings/Center"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_type_variation = &"DialogPanel"
+
+[node name="Box" type="VBoxContainer" parent="Settings/Center/Dialog"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Heading" type="Label" parent="Settings/Center/Dialog/Box"]
+layout_mode = 2
+theme_type_variation = &"HeaderMedium"
+text = "Settings"
+
+[node name="WindowRow" type="HBoxContainer" parent="Settings/Center/Dialog/Box"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Settings/Center/Dialog/Box/WindowRow"]
+layout_mode = 2
+theme_type_variation = &"FieldLabel"
+text = "Window"
+custom_minimum_size = Vector2(160, 0)
+
+[node name="WindowMode" type="OptionButton" parent="Settings/Center/Dialog/Box/WindowRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="MasterRow" type="HBoxContainer" parent="Settings/Center/Dialog/Box"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Settings/Center/Dialog/Box/MasterRow"]
+layout_mode = 2
+theme_type_variation = &"FieldLabel"
+text = "Volume"
+custom_minimum_size = Vector2(160, 0)
+
+[node name="Master" type="HSlider" parent="Settings/Center/Dialog/Box/MasterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="MusicRow" type="HBoxContainer" parent="Settings/Center/Dialog/Box"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Settings/Center/Dialog/Box/MusicRow"]
+layout_mode = 2
+theme_type_variation = &"FieldLabel"
+text = "Music"
+custom_minimum_size = Vector2(160, 0)
+
+[node name="Music" type="HSlider" parent="Settings/Center/Dialog/Box/MusicRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="EffectsRow" type="HBoxContainer" parent="Settings/Center/Dialog/Box"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Settings/Center/Dialog/Box/EffectsRow"]
+layout_mode = 2
+theme_type_variation = &"FieldLabel"
+text = "Effects"
+custom_minimum_size = Vector2(160, 0)
+
+[node name="Effects" type="HSlider" parent="Settings/Center/Dialog/Box/EffectsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="LanguageRow" type="HBoxContainer" parent="Settings/Center/Dialog/Box"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Settings/Center/Dialog/Box/LanguageRow"]
+layout_mode = 2
+theme_type_variation = &"FieldLabel"
+text = "Language"
+custom_minimum_size = Vector2(160, 0)
+
+[node name="Language" type="OptionButton" parent="Settings/Center/Dialog/Box/LanguageRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TextSpeedRow" type="HBoxContainer" parent="Settings/Center/Dialog/Box"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Settings/Center/Dialog/Box/TextSpeedRow"]
+layout_mode = 2
+theme_type_variation = &"FieldLabel"
+text = "Text speed"
+custom_minimum_size = Vector2(160, 0)
+
+[node name="TextSpeed" type="OptionButton" parent="Settings/Center/Dialog/Box/TextSpeedRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Back" type="Button" parent="Settings/Center/Dialog/Box"]
+layout_mode = 2
+text = "Back"
