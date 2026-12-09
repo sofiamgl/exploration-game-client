@@ -170,6 +170,13 @@ func can_equip(power_id: int, data: CEGameData) -> bool:
 	return worn < slots.value
 
 
+## Takes a worn power off and back into its pack (unequipSpecialPower).
+func unequip_special_power(power_id: int, data: CEGameData) -> void:
+	if equipped_powers.has(power_id):
+		remove_equipped_power(power_id, data)
+		_add_available(power_id)
+
+
 ## Wears one of its available powers, if a slot allows it.
 func equip_special_power(power_id: int, data: CEGameData) -> void:
 	if available_powers.has(power_id) and can_equip(power_id, data):

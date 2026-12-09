@@ -2,8 +2,8 @@ extends GameScreen
 ## What a world event waiting on the player asks (GameFlow.waiting): a text
 ## to type, a party to lead, or who leaves a full party. Answering it
 ## carries the event on (GameFlow.answer()); an answer that does not do is
-## asked again, with why. The roster and equipment screens are not here yet:
-## the engine refuses events that reach them.
+## asked again, with why. The roster and the equipment have screens of
+## their own (RosterScreen, EquipmentScreen).
 
 @onready var _title: Label = %Title
 @onready var _prompt: Container = %Prompt

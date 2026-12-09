@@ -1,0 +1,20 @@
+{
+    "description": "The equipment screen, at the quartermaster after the forced opening is won: Ana (one hand, wearing the cloak) and Bram (one hand, carrying a lantern), drawing on the party's inventory, with one change allowed. One change per answer, as the web form posts them. The lantern does not fit Ana's full hand (no slot). She takes the cloak off (free) and puts on the lantern from Bram's pack (the change). Bram cannot put on the cloak then (no changes left); Ana taking the lantern off gives the change back, and Bram puts on the cloak from Ana's pack. A power nobody carries changes nothing. Then it is confirmed.",
+    "game": "../../examples/fixture.json",
+    "steps": [
+        {"op": "newWorld", "rolls": [80]},
+        {"op": "play", "action": 61, "powers": [{"character": 40, "effect": 31}], "rolls": [80]},
+        {"op": "finish"},
+        {"op": "continue"},
+        {"op": "enterInteractable", "interactable": 99},
+        {"op": "startEvent", "event": 210},
+        {"op": "answer", "input": {"equip": {"40": 33}}},
+        {"op": "answer", "input": {"unequip": {"40": 32}}},
+        {"op": "answer", "input": {"equip": {"40": 33}}},
+        {"op": "answer", "input": {"equip": {"41": 32}}},
+        {"op": "answer", "input": {"unequip": {"40": 33}}},
+        {"op": "answer", "input": {"equip": {"41": 32}}},
+        {"op": "answer", "input": {"equip": {"41": 999}}},
+        {"op": "answer", "input": {"confirm": 1}}
+    ]
+}

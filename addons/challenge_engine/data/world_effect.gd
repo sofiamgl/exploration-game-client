@@ -22,6 +22,15 @@ const OVER_CAPACITY_PROMPT_REMOVAL := 0
 const OVER_CAPACITY_ALLOW_OVERFLOW := 1
 const OVER_CAPACITY_REJECT := 2
 
+## Where the roster's candidates come from.
+const POOL_SOURCE_SPECIFIC := 0 ## pool_characters
+const POOL_SOURCE_FROM_PARTY := 1 ## the members of pool_party
+const POOL_SOURCE_ALL_WORLD := 2 ## every character in the world
+
+## Whose packs the equipment screen draws powers from.
+const POWER_POOL_CHAR_INVENTORY := 0 ## each character's own
+const POWER_POOL_PARTY_INVENTORY := 1 ## every managed character's
+
 const REACH_THIS := "this"
 const REACH_HERE := "here"
 const REACH_EVERYWHERE := "everywhere"

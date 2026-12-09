@@ -230,7 +230,10 @@ func start_event(event_id: int) -> CEStepResult:
 
 ## Answers the world event waiting on the player, and carries on with it:
 ## {"text"} for a text, {"partyId"} for the party to lead,
-## {"removeCharacterId"} for who leaves a full party (template ids). An
+## {"removeCharacterId"} for who leaves a full party (template ids). The
+## roster and equipment screens take one change per answer: {"add":
+## {character: party}}, {"remove": …}, {"move": …} or {"confirm": 1};
+## {"equip": {character: power}}, {"unequip": …} or {"confirm": 1}. An
 ## answer that does not do is asked again.
 func answer(input: Dictionary) -> CEStepResult:
 	if _current == null:

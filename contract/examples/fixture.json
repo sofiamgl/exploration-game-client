@@ -240,6 +240,17 @@
             ],
             "effects": [],
             "textOverrides": []
+        },
+        {
+            "id": 33,
+            "name": "Lantern",
+            "description": null,
+            "equippable": true,
+            "equipmentSlot": 4,
+            "resourceTags": [],
+            "passiveEffects": [],
+            "effects": [],
+            "textOverrides": []
         }
     ],
     "characters": [
@@ -257,6 +268,12 @@
                 {
                     "stat": 1,
                     "effect": 5,
+                    "override": false,
+                    "restoreToBase": false
+                },
+                {
+                    "stat": 4,
+                    "effect": 1,
                     "override": false,
                     "restoreToBase": false
                 }
@@ -283,9 +300,17 @@
                     "effect": 3,
                     "override": false,
                     "restoreToBase": false
+                },
+                {
+                    "stat": 4,
+                    "effect": 1,
+                    "override": false,
+                    "restoreToBase": false
                 }
             ],
-            "specialPowers": [],
+            "specialPowers": [
+                33
+            ],
             "equippedPowers": [],
             "resourceTags": []
         },
@@ -298,6 +323,23 @@
                 {
                     "stat": 1,
                     "effect": 2,
+                    "override": false,
+                    "restoreToBase": false
+                }
+            ],
+            "specialPowers": [],
+            "equippedPowers": [],
+            "resourceTags": []
+        },
+        {
+            "id": 43,
+            "name": "Dara",
+            "slug": "dara",
+            "textKeys": [],
+            "stats": [
+                {
+                    "stat": 1,
+                    "effect": 4,
                     "override": false,
                     "restoreToBase": false
                 }
@@ -834,8 +876,6 @@
                 "lowerAll": false
             },
             "worldEvents": [
-                209,
-                210,
                 211
             ]
         },
@@ -910,6 +950,24 @@
             "prerequisite": null,
             "worldEvents": [
                 213
+            ]
+        },
+        {
+            "id": 99,
+            "name": "Quartermaster",
+            "slug": "quartermaster",
+            "displayName": "Quartermaster",
+            "description": null,
+            "message": null,
+            "challenges": [],
+            "tags": [],
+            "stats": [],
+            "currentLocation": 10,
+            "active": true,
+            "prerequisite": null,
+            "worldEvents": [
+                209,
+                210
             ]
         }
     ],
@@ -1327,10 +1385,10 @@
                         50,
                         51
                     ],
-                    "poolSource": 1,
+                    "poolSource": 0,
                     "poolParty": 51,
                     "poolCharacters": [
-                        42
+                        43
                     ],
                     "allowRebalance": true,
                     "minMembers": 1,
@@ -1360,13 +1418,14 @@
                     "message": null,
                     "targetParty": 50,
                     "characterPool": [
-                        40
+                        40,
+                        41
                     ],
                     "slots": [
                         4
                     ],
                     "powerPoolSource": 1,
-                    "maxChanges": 2
+                    "maxChanges": 1
                 }
             ]
         },

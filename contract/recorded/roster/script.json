@@ -1,0 +1,22 @@
+{
+    "description": "The roster screen, at the quartermaster after the forced opening is won: the vanguard (Ana, pinned to it, and Bram) and the scouts (Cass), with Dara to add. One change per answer, as the web form posts them. Adding Dara and moving Cass over leaves the vanguard over its limit, so confirming is refused (too many); the refusal stays shown through the next change. Dara goes back to the pool, and confirming is refused again: the scouts are empty (too few). Bram moves over; removing or moving Ana, who is pinned, and adding someone who is not in the pool change nothing; then the roster is confirmed.",
+    "game": "../../examples/fixture.json",
+    "steps": [
+        {"op": "newWorld", "rolls": [80]},
+        {"op": "play", "action": 61, "powers": [{"character": 40, "effect": 31}], "rolls": [80]},
+        {"op": "finish"},
+        {"op": "continue"},
+        {"op": "enterInteractable", "interactable": 99},
+        {"op": "startEvent", "event": 209},
+        {"op": "answer", "input": {"add": {"43": 50}}},
+        {"op": "answer", "input": {"move": {"42": 50}}},
+        {"op": "answer", "input": {"confirm": 1}},
+        {"op": "answer", "input": {"remove": {"43": 50}}},
+        {"op": "answer", "input": {"confirm": 1}},
+        {"op": "answer", "input": {"move": {"41": 51}}},
+        {"op": "answer", "input": {"remove": {"40": 50}}},
+        {"op": "answer", "input": {"move": {"40": 51}}},
+        {"op": "answer", "input": {"add": {"999": 50}}},
+        {"op": "answer", "input": {"confirm": 1}}
+    ]
+}

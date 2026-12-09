@@ -38,6 +38,38 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxFlat" id="drop_zone"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+bg_color = Color(0.13, 0.14, 0.17, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.32, 0.37, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="drop_zone_active"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+bg_color = Color(0.15, 0.19, 0.17, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.78, 0.6, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [sub_resource type="StyleBoxFlat" id="hud"]
 content_margin_left = 14.0
 content_margin_top = 10.0
@@ -69,6 +101,10 @@ ChipDanger/base_type = &"PanelContainer"
 ChipDanger/styles/panel = SubResource("chip_danger")
 DialogPanel/base_type = &"PanelContainer"
 DialogPanel/styles/panel = SubResource("dialog")
+DropZone/base_type = &"PanelContainer"
+DropZone/styles/panel = SubResource("drop_zone")
+DropZoneActive/base_type = &"PanelContainer"
+DropZoneActive/styles/panel = SubResource("drop_zone_active")
 EmptyNote/base_type = &"Label"
 EmptyNote/colors/font_color = Color(0.6, 0.62, 0.66, 1)
 FieldLabel/base_type = &"Label"

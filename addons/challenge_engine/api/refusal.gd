@@ -13,7 +13,7 @@ const UNKNOWN_EVENT := "unknown-event"
 const EVENT_UNAVAILABLE := "event-unavailable"
 const EVENT_REJECTED := "event-rejected"
 const NO_EVENT_WAITING := "no-event-waiting"
-## Not the backend's: an event reached an effect this port cannot run yet (the roster and equipment screens).
+## Not the backend's: an event reached a kind of effect this port does not know (an export newer than the port).
 const EVENT_UNSUPPORTED := "event-unsupported"
 const RUN_FINISHED := "run-finished"
 const RUN_IN_PROGRESS := "run-in-progress"

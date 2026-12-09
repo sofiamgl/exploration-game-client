@@ -2,7 +2,7 @@
 
 A Godot 4.7 template game that plays games authored with [exploration-game-backend](../exploration-game-backend): clone it, drop in an export, replace the placeholder art. It embeds a port of the backend's challenge engine and plays offline.
 
-**Status:** the challenge loop is ported, plays every recorded playthrough exactly as the backend does (`tools/test.sh`), and is playable on plain screens: rooms to walk (a room scene per location, by slug, with doors between them; a text room for any location without one), the questions world events ask, the challenge, the power choice, the results. The roster and equipment screens, saving and menus come next. See [docs/VISION.md](docs/VISION.md) for what the template is meant to become, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layout and the rules the code follows.
+**Status:** the challenge loop is ported, plays every recorded playthrough exactly as the backend does (`tools/test.sh`), and is playable on plain screens: rooms to walk (a room scene per location, by slug, with doors between them; a text room for any location without one), the questions world events ask (a party roster and equipment included), the challenge, the power choice, the results. Saving and menus come next. See [docs/VISION.md](docs/VISION.md) for what the template is meant to become, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layout and the rules the code follows.
 
 ## Opening it
 

@@ -12,8 +12,9 @@ extends RefCounted
 ## skipped. Whenever nothing is left to resolve, listeners are checked; once
 ## everything is over, a challenge an event asked for is entered.
 ##
-## The roster and equipment screens are not ported yet: an event that
-## reaches one is refused (CEWorldEvents.Result.unsupported).
+## The roster and equipment screens take one change per answer and replay
+## them all, in order, on every advance, as the backend does with each
+## request: the screen always shows the roster (or the gear) built so far.
 ##
 ## Held by CEEngine, which it is handed on every call (holding it back would
 ## make a reference cycle). Its progress is what the backend keeps in the
@@ -30,7 +31,7 @@ class Result:
 	extends RefCounted
 	enum Status { COMPLETED, NEEDS_INPUT, REJECTED }
 	var status := Status.COMPLETED
-	## The effect cannot run in this port (the roster and equipment screens).
+	## The effect cannot run in this port (a kind of effect it does not know).
 	var unsupported := false
 	## What it asks: text, party, remove-member, roster or equip.
 	var input_type := ""
@@ -365,7 +366,11 @@ func _apply(engine: CEEngine, effect: CEWorldEffect, world: CEWorld, given: Arra
 			return _set_text(engine, effect, world, given)
 		CEWorldEffect.RESET_POPULATION:
 			return _reset_population(effect, world)
-	# The roster and equipment screens.
+		CEWorldEffect.PARTY_ROSTER:
+			return _party_roster(effect, world, given)
+		CEWorldEffect.EQUIP_MANAGER:
+			return _equip_manager(effect, world, given)
+	# A kind of effect this port does not know (a newer export).
 	return Result.rejected(true)
 
 
@@ -488,6 +493,284 @@ func _remove_special_power(effect: CEWorldEffect, world: CEWorld) -> Result:
 		character.remove_available_power(effect.power)
 		character.remove_innate_power(effect.power)
 	return Result.completed()
+
+
+# --- The roster screen (PartyRosterHandler) -------------------------------------
+#
+# Characters and parties by template id throughout. Each answer is one change:
+# {add: {character: party}}, {remove: …}, {move: …} or {confirm: 1}.
+
+func _party_roster(effect: CEWorldEffect, world: CEWorld, given: Array) -> Result:
+	var parties: Array[CEPartyState] = []
+	if effect.parties.is_empty():
+		if world.active_party != null:
+			parties.append(world.active_party)
+	else:
+		for id: int in effect.parties:
+			parties.append(world.party_by_template(world.data.party(id)))
+	if parties.is_empty():
+		return Result.rejected()
+
+	var pool := _roster_pool(effect, world)
+	# Character template id → the party state it is pinned to, or null: immovable.
+	var locked := {}
+	for placement: Dictionary in effect.locked_placements:
+		var pinned: Variant = placement.get("party")
+		locked[int(placement["character"])] = null if pinned == null or int(pinned) == ChallengeEngine.NONE else world.party_by_template(world.data.party(int(pinned)))
+
+	var problem: Variant = null
+	for submission: Variant in given:
+		if not submission is Dictionary:
+			continue
+		var change := submission as Dictionary
+		for character_id: Variant in _changes(change, "add"):
+			var joining := _find_character(int(character_id), pool)
+			var target := _find_party(int(change["add"][character_id]), parties)
+			if joining != null and target != null and _membership(int(character_id), parties).is_empty():
+				if not target.members.has(joining):
+					target.members.append(joining)
+		for character_id: Variant in _changes(change, "remove"):
+			if locked.has(int(character_id)):
+				continue
+			var from := _find_party(int(change["remove"][character_id]), parties)
+			var member := _find_character(int(character_id), from.members) if from != null else null
+			if member != null:
+				from.members.erase(member)
+		if effect.allow_rebalance:
+			for character_id: Variant in _changes(change, "move"):
+				var id := int(character_id)
+				var target_id := int(change["move"][character_id])
+				if locked.has(id) and locked[id] == null:
+					continue
+				if locked.has(id) and locked[id] is CEPartyState and (locked[id] as CEPartyState).party.id != target_id:
+					continue
+				var target := _find_party(target_id, parties)
+				var membership := _membership(id, parties)
+				if target == null or membership.is_empty():
+					continue
+				(membership[0] as CEPartyState).members.erase(membership[1])
+				if not target.members.has(membership[1]):
+					target.members.append(membership[1])
+		# A failed confirm is shown until the next one; later changes still apply.
+		if _truthy(change.get("confirm")):
+			problem = _roster_problem(effect, parties)
+			if problem == null:
+				return Result.completed()
+
+	var shown: Array = []
+	for party: CEPartyState in parties:
+		var members: Array = []
+		for member: CECharacterState in party.members:
+			var id := member.character.id
+			var is_locked: bool = locked.has(id) and (locked[id] == null or locked[id] == party)
+			members.append({"character": id, "locked": is_locked})
+		shown.append({"party": party.party.id, "members": members, "maxMembers": _roster_cap(effect, party)})
+	var free: Array = []
+	for candidate: CECharacterState in pool:
+		if _membership(candidate.character.id, parties).is_empty():
+			free.append(candidate.character.id)
+	return Result.needs_input("roster", {
+		"parties": shown,
+		"pool": free,
+		"allowRebalance": effect.allow_rebalance,
+		"minMembers": effect.min_members,
+		"error": problem,
+	})
+
+
+## Who may be added, before taking out those already in a managed party.
+func _roster_pool(effect: CEWorldEffect, world: CEWorld) -> Array[CECharacterState]:
+	var pool: Array[CECharacterState] = []
+	match effect.pool_source:
+		CEWorldEffect.POOL_SOURCE_SPECIFIC:
+			for id: int in effect.pool_characters:
+				pool.append(world.character_by_template(world.data.character(id)))
+		CEWorldEffect.POOL_SOURCE_FROM_PARTY:
+			if effect.pool_party != ChallengeEngine.NONE:
+				pool.assign(world.party_by_template(world.data.party(effect.pool_party)).members)
+		CEWorldEffect.POOL_SOURCE_ALL_WORLD:
+			pool.assign(world.characters)
+	return pool
+
+
+## The effect's cap, else the party's own (null: none).
+static func _roster_cap(effect: CEWorldEffect, party: CEPartyState) -> Variant:
+	return effect.max_members if effect.max_members != null else party.party.max_members
+
+
+## Why the roster cannot be confirmed ({code, party, limit}), or null.
+static func _roster_problem(effect: CEWorldEffect, parties: Array[CEPartyState]) -> Variant:
+	for party: CEPartyState in parties:
+		var count := party.members.size()
+		if effect.min_members != null and count < int(effect.min_members):
+			return {"code": "too-few", "party": party.party.id, "limit": int(effect.min_members)}
+		var cap: Variant = _roster_cap(effect, party)
+		if cap != null and count > int(cap):
+			return {"code": "too-many", "party": party.party.id, "limit": int(cap)}
+	return null
+
+
+## The ids an answer's change names, in the order given ({} when absent).
+static func _changes(change: Dictionary, kind: String) -> Array:
+	var named: Variant = change.get(kind)
+	return (named as Dictionary).keys() if named is Dictionary else []
+
+
+## As PHP's empty() sees a form value: 0, "0", "" and null are no.
+static func _truthy(value: Variant) -> bool:
+	if value == null or value is bool and not value:
+		return false
+	if value is String:
+		return value != "" and value != "0"
+	if value is int or value is float:
+		return value != 0
+	return true
+
+
+static func _find_character(id: int, characters: Array[CECharacterState]) -> CECharacterState:
+	for character: CECharacterState in characters:
+		if character.character.id == id:
+			return character
+	return null
+
+
+static func _find_party(id: int, parties: Array[CEPartyState]) -> CEPartyState:
+	for party: CEPartyState in parties:
+		if party.party.id == id:
+			return party
+	return null
+
+
+## [party state, character state] of the managed party it is in, or [].
+static func _membership(id: int, parties: Array[CEPartyState]) -> Array:
+	for party: CEPartyState in parties:
+		var member := _find_character(id, party.members)
+		if member != null:
+			return [party, member]
+	return []
+
+
+# --- The equipment screen (EquipManagerHandler) ---------------------------------
+#
+# Each answer is one change: {equip: {character: power}}, {unequip: …} or
+# {confirm: 1}. Each equip spends one of max_changes (null or 0: no limit);
+# unequipping is free, and undoing an equip made here gives the change back.
+
+func _equip_manager(effect: CEWorldEffect, world: CEWorld, given: Array) -> Result:
+	var characters: Array[CECharacterState] = []
+	if not effect.character_pool.is_empty():
+		for id: int in effect.character_pool:
+			characters.append(world.character_by_template(world.data.character(id)))
+	else:
+		var party := _target_party(effect, world)
+		if party != null:
+			characters.assign(party.members)
+	if characters.is_empty():
+		return Result.rejected()
+
+	var limit: Variant = null if effect.max_changes == null or int(effect.max_changes) == 0 else int(effect.max_changes)
+	# "character:power" of the equips made here still standing.
+	var equipped_here := {}
+	var problem: Variant = null
+	for submission: Variant in given:
+		if not submission is Dictionary:
+			continue
+		var change := submission as Dictionary
+		# Only the latest change's failure is shown.
+		problem = null
+		for character_id: Variant in _changes(change, "unequip"):
+			_unequip(effect, world, characters, int(character_id), int(change["unequip"][character_id]), equipped_here)
+		for character_id: Variant in _changes(change, "equip"):
+			var failed: Variant = _equip(effect, world, characters, int(character_id), int(change["equip"][character_id]), limit, equipped_here)
+			if failed != null:
+				problem = failed
+		if _truthy(change.get("confirm")):
+			return Result.completed()
+
+	var shown: Array = []
+	for character: CECharacterState in characters:
+		shown.append(_equip_view(effect, world, character, characters))
+	return Result.needs_input("equip", {
+		"characters": shown,
+		"changesLeft": null if limit == null else int(limit) - equipped_here.size(),
+		"error": problem,
+	})
+
+
+## Why it could not be equipped ({code, character, power}), or null.
+func _equip(effect: CEWorldEffect, world: CEWorld, characters: Array[CECharacterState], character_id: int, power_id: int, limit: Variant, equipped_here: Dictionary) -> Variant:
+	var character := _find_character(character_id, characters)
+	if character == null:
+		return null
+	# A stale answer (the power has moved on since) is simply ignored.
+	var holder: CECharacterState = null
+	for candidate: CECharacterState in _holders(effect, character, characters):
+		if candidate.available_powers.has(power_id) and _manages(effect, world.data, power_id):
+			holder = candidate
+			break
+	if holder == null:
+		return null
+	if limit != null and equipped_here.size() >= int(limit):
+		return {"code": "no-changes-left", "character": character_id, "power": power_id}
+	if not character.can_equip(power_id, world.data):
+		return {"code": "no-slot", "character": character_id, "power": power_id}
+	if holder != character:
+		holder.remove_available_power(power_id)
+		character.add_available_power(power_id)
+	character.equip_special_power(power_id, world.data)
+	equipped_here["%d:%d" % [character_id, power_id]] = true
+	return null
+
+
+func _unequip(effect: CEWorldEffect, world: CEWorld, characters: Array[CECharacterState], character_id: int, power_id: int, equipped_here: Dictionary) -> void:
+	var character := _find_character(character_id, characters)
+	if character == null or not character.equipped_powers.has(power_id) or not _manages(effect, world.data, power_id):
+		return
+	character.unequip_special_power(power_id, world.data)
+	equipped_here.erase("%d:%d" % [character_id, power_id])
+
+
+## The packs [param character] may draw from: its own first, then (with the party pool) the others', in order.
+static func _holders(effect: CEWorldEffect, character: CECharacterState, characters: Array[CECharacterState]) -> Array[CECharacterState]:
+	var holders: Array[CECharacterState] = [character]
+	if effect.power_pool_source != CEWorldEffect.POWER_POOL_CHAR_INVENTORY:
+		for other: CECharacterState in characters:
+			if other != character:
+				holders.append(other)
+	return holders
+
+
+## Equippable, and either slotless or in one of the slots the effect manages.
+static func _manages(effect: CEWorldEffect, data: CEGameData, power_id: int) -> bool:
+	var power := data.special_power(power_id)
+	if not power.equippable:
+		return false
+	return power.equipment_slot == ChallengeEngine.NONE or effect.slots.has(power.equipment_slot)
+
+
+func _equip_view(effect: CEWorldEffect, world: CEWorld, character: CECharacterState, characters: Array[CECharacterState]) -> Dictionary:
+	var data := world.data
+	var equipped: Array = []
+	for power_id: int in character.equipped_powers:
+		if _manages(effect, data, power_id):
+			equipped.append(power_id)
+	var slots: Array = []
+	for slot: int in effect.slots:
+		var capacity := CEStatValue.find(character.current_status, slot)
+		var used := 0
+		for power_id: int in character.equipped_powers:
+			if data.special_power(power_id).equipment_slot == slot:
+				used += 1
+		slots.append({"stat": slot, "available": maxi(0, (capacity.value if capacity != null else 0) - used)})
+	# What it could put on, once per power, from the nearest pack.
+	var available: Array = []
+	var seen := {}
+	for holder: CECharacterState in _holders(effect, character, characters):
+		for power_id: int in holder.available_powers:
+			if _manages(effect, data, power_id) and not seen.has(power_id):
+				seen[power_id] = true
+				available.append({"power": power_id, "holder": null if holder == character else holder.character.id})
+	return {"character": character.character.id, "equipped": equipped, "slots": slots, "available": available}
 
 
 ## One writer per instance an effect reaches: none when it names no

@@ -87,11 +87,10 @@ To go back to the example game, delete `data/game.json`.
 
 ## 7. What the client plays today
 
-The export holds the whole game as it is played: the **challenge loop** (the game's settings, stats, tags, characters, parties, special powers and challenges, with their actions, obstacles, messages and loot), the **interactables and places**, and the **world events**. Between runs, the party walks the **room scene** of its location when the game has one (`game/rooms/<location slug>.tscn`: see [BUILDING_ROOMS.html](BUILDING_ROOMS.html)), and otherwise sees a text room for where it stands (the location's description, "you can see…" the interactables and instances it can reach, and the events on offer); challenges are entered through interactables; world events run as on the web, loot events and listeners included, and ask what they ask on a screen of their own.
+The export holds the whole game as it is played: the **challenge loop** (the game's settings, stats, tags, characters, parties, special powers and challenges, with their actions, obstacles, messages and loot), the **interactables and places**, and the **world events**. Between runs, the party walks the **room scene** of its location when the game has one (`game/rooms/<location slug>.tscn`: see [BUILDING_ROOMS.html](BUILDING_ROOMS.html)), and otherwise sees a text room for where it stands (the location's description, "you can see…" the interactables and instances it can reach, and the events on offer); challenges are entered through interactables; world events run as on the web, loot events and listeners included, and ask what they ask on a screen of their own (a text, a party, who leaves, the roster, equipment).
 
 | Not there yet | What happens in the client |
 | --- | --- |
-| The roster and equipment screens (world effects that open them) | The event is refused with a notice; nothing changes. |
 | Saving | One world per session; closing the game loses it. |
 
 With the game's **developer shortcuts** on (and only in a debug build, which includes running from the editor), the text room also lists the party picker and every open challenge, as the web runner's setup does, and a room has a **Text room** button to reach it.

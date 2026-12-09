@@ -65,7 +65,7 @@ func refusal_text(refusal: String) -> String:
 		CERefusal.NO_EVENT_WAITING:
 			return tr("Nothing is waiting for an answer.")
 		CERefusal.EVENT_UNSUPPORTED:
-			return tr("This event needs a screen the template does not have yet (a roster or equipment screen).")
+			return tr("This event does something this version of the game does not know yet.")
 		CERefusal.UNKNOWN_INTERACTABLE:
 			return tr("That is not in this game.")
 		CERefusal.INTERACTABLE_UNAVAILABLE:

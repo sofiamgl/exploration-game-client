@@ -97,7 +97,10 @@ The roadmap's step 6 widens the engine in layers. With this target, the presenta
    * **4a.** Interactables and places in the export and the port (gating, context tags, instances), and the generic text room. *(Done: formatVersion 3; ARCHITECTURE.md → Screens.)*
    * **4b.** World events in the export and the port: loot events, listeners, triggered challenges, messages, and the **simple inputs** (type a text, choose a party, choose who leaves a full party) with plain default screens. The roster and equipment screens wait for step 5; until then an event that needs one is refused clearly. *(Done: formatVersion 4; ARCHITECTURE.md → Screens.)*
    * **4c.** Rooms: the top-down leader, interactable nodes (interact and touch triggers), spawners, doors and arrival markers. Then a **friendly HTML guide** for authors: building a room scene for a place, placing interactables in it, doors between rooms. *(Done: the sample rooms, `examples/rooms/`; ARCHITECTURE.md → Screens → Rooms; the guide, `docs/BUILDING_ROOMS.html`.)*
-5. **The roster and equipment screens, saving, menus.**
+5. **The roster and equipment screens, saving, menus**, in three parts:
+   * **5a.** The roster and equipment screens: their waiting shapes and answers in the contract (refusals as codes the client words), the port, and default screens where every change works by click, keyboard or gamepad, and by dragging. *(Done: the `roster` and `equipment` scenarios; ARCHITECTURE.md → Screens.)*
+   * **5b.** Saving: an autosave written after every step (what *Continue* loads) and a few manual slots (`main.tscn`, 3 by default; 0 for none). Manual saves between runs only by default, with a `main.tscn` switch to allow them anywhere, mid-challenge included. A save carries the game's slug and format and rules versions, and one made for another refuses to load.
+   * **5c.** Menus: a title menu (Continue, New game, Load, Settings, Quit) and a pause menu on Esc (Resume, Save, Load, Settings, Quit to title). Settings: window mode, volume (master, music, effects buses), language (hidden with one), text speed (letter by letter), kept between sessions.
 
 Art stays placeholder throughout. Each game replaces it.
 

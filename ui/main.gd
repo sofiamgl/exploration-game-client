@@ -13,6 +13,8 @@ const EXAMPLE := "res://contract/examples/fixture.json"
 const SETUP := preload("res://ui/screens/setup_screen.tscn")
 const RESULTS := preload("res://ui/screens/results_screen.tscn")
 const EVENT := preload("res://ui/screens/event_screen.tscn")
+const ROSTER := preload("res://ui/screens/roster_screen.tscn")
+const EQUIPMENT := preload("res://ui/screens/equipment_screen.tscn")
 const JOURNAL := preload("res://ui/journal/journal_overlay.tscn")
 ## The input action that opens and closes the journal (Project Settings → Input Map).
 const JOURNAL_ACTION := &"open_journal"
@@ -74,6 +76,10 @@ func show_screen() -> void:
 	var run := flow.run()
 	var room := room_path() if kind == GameFlow.Screen.SETUP else ""
 	var shown := "room:" + room if room != "" else "%d:%d" % [kind, run.get_instance_id() if run != null else 0]
+	if kind == GameFlow.Screen.EVENT:
+		# The roster and equipment screens stay up while the same effect waits.
+		var asked: Dictionary = flow.waiting if flow.waiting is Dictionary else {}
+		shown = "event:%s:%s" % [asked.get("event"), asked.get("effect")]
 	if _screen != null and shown == _shown and _screen.refresh():
 		return
 	_shown = shown
@@ -135,6 +141,12 @@ func _instantiate(kind: GameFlow.Screen, room: String) -> GameScreen:
 		GameFlow.Screen.RESULTS:
 			return RESULTS.instantiate()
 		GameFlow.Screen.EVENT:
+			var asked: Dictionary = flow.waiting if flow.waiting is Dictionary else {}
+			match str(asked.get("type", "")):
+				"roster":
+					return ROSTER.instantiate()
+				"equip":
+					return EQUIPMENT.instantiate()
 			return EVENT.instantiate()
 	var path := ChallengeStage.path_for(flow.run().challenge, _stages)
 	var stage := (load(path) as PackedScene).instantiate()

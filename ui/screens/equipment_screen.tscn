@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/screens/equipment_screen.gd" id="1_screen"]
+[ext_resource type="Script" path="res://ui/parts/notice_label.gd" id="2_notice"]
+[ext_resource type="Script" path="res://ui/parts/journal_button.gd" id="3_journal"]
+
+[node name="EquipmentScreen" type="MarginContainer" node_paths=PackedStringArray("characters", "changes_left", "title", "error", "done")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenMargin"
+script = ExtResource("1_screen")
+characters = NodePath("Body/Characters")
+changes_left = NodePath("Body/ChangesLeft")
+title = NodePath("Body/Header/Title")
+error = NodePath("Body/Error")
+done = NodePath("Body/Footer/Done")
+
+[node name="Body" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Body/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+auto_translate_mode = 2
+theme_type_variation = &"HeaderMedium"
+text = "Equipment"
+autowrap_mode = 3
+
+[node name="JournalButton" type="Button" parent="Body/Header"]
+layout_mode = 2
+size_flags_vertical = 0
+text = "Journal"
+flat = true
+script = ExtResource("3_journal")
+
+[node name="Notice" type="Label" parent="Body"]
+layout_mode = 2
+theme_type_variation = &"Notice"
+autowrap_mode = 3
+script = ExtResource("2_notice")
+
+[node name="Characters" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="ChangesLeft" type="Label" parent="Body"]
+layout_mode = 2
+theme_type_variation = &"FieldLabel"
+
+[node name="Error" type="Label" parent="Body"]
+layout_mode = 2
+theme_type_variation = &"Notice"
+autowrap_mode = 3
+
+[node name="Footer" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+alignment = 2
+
+[node name="Done" type="Button" parent="Body/Footer"]
+layout_mode = 2
+text = "Done"

@@ -81,7 +81,7 @@ func test_a_location_without_a_room_scene_opens_the_text_room() -> void:
 func test_the_room_shows_what_the_party_can_reach_and_spawns_each_instance() -> void:
 	var main := _main()
 	var room := _room(main)
-	assert_eq(_visible_names(room), PackedStringArray(["The calm hermit", "Trail up", "Wolf 1", "Wolf 2"]), "the warden wants gold; the ghost is not there")
+	assert_eq(_visible_names(room), PackedStringArray(["Quartermaster", "The calm hermit", "Trail up", "Wolf 1", "Wolf 2"]), "the warden wants gold; the ghost is not there")
 	var wolves := room.get_node("World/Wolves")
 	var keys: PackedStringArray = []
 	for child in wolves.get_children():
