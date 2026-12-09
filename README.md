@@ -6,7 +6,7 @@ A Godot 4.7 template game that plays games authored with [exploration-game-backe
 
 ## Opening it
 
-* **Editor (Windows):** open `project.godot` from `\\wsl.localhost\<distro>\home\<you>\repos\exploration-game-client` with Godot **4.7.2**. Run it (F5) to play: until a game is in `data/game.json`, it plays the contract's example game (one challenge, one party), on the sample stage in `examples/challenges/pass.tscn` and the sample rooms in `examples/rooms/` (walk with WASD or the arrows, E to interact). Building rooms for your own game: [docs/BUILDING_ROOMS.html](docs/BUILDING_ROOMS.html).
+* **Editor (Windows):** open `project.godot` from `\\wsl.localhost\<distro>\home\<you>\repos\exploration-game-client` with Godot **4.7.2**. Run it (F5) to play: until a game is in `data/game.json`, it plays the contract's example game (one challenge, one party), on the sample stage in `examples/challenges/pass.tscn` and the sample rooms in `examples/rooms/` (walk with WASD or the arrows, E to interact). Guides for building your own game's scenes (no code needed; light and dark mode): [docs/BUILDING_STAGES.html](docs/BUILDING_STAGES.html) for challenge stages, [docs/BUILDING_ROOMS.html](docs/BUILDING_ROOMS.html) for rooms.
 * **Headless (WSL / CI):** `tools/test.sh` runs the tests with a pinned Godot it downloads on first use.
 
 ## Playing your own game

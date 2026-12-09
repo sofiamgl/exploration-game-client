@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building challenge stages</title>
+<link rel="stylesheet" href="guide.css">
+<script src="guide.js"></script>
+</head>
+<body>
+<main>
+
+<nav class="guides">Guides: <a href="BUILDING_ROOMS.html">Building rooms</a> · <strong>Building challenge stages</strong></nav>
+
+<h1>Building challenge stages</h1>
+<p class="lead">How to give a challenge its own screen: a picture of what the party is doing, the text and buttons placed where you want them, and things in the picture that change as the party plays. No code needed.</p>
+
+<nav class="toc">
+<ol>
+  <li><a href="#idea">The idea</a></li>
+  <li><a href="#slugs">Find your slugs</a></li>
+  <li><a href="#make">Make the stage scene</a></li>
+  <li><a href="#parts">The parts: text, stats and buttons</a></li>
+  <li><a href="#art">Draw the picture</a></li>
+  <li><a href="#hotspots">Actions in the picture</a></li>
+  <li><a href="#show">Show what is true now</a></li>
+  <li><a href="#react">React to what just happened</a></li>
+  <li><a href="#path">Move along a path with progress</a></li>
+  <li><a href="#end">The end of the run</a></li>
+  <li><a href="#check">Try it, and when something is off</a></li>
+</ol>
+</nav>
+
+<h2 id="idea">1. The idea</h2>
+<p>While the party plays a challenge, the game shows a <strong>stage</strong>: the challenge's situation, the party's stats, what the last action caused, and the actions it can take. Every challenge has one, and you can make your own for any of them.</p>
+<ul>
+  <li><strong>One scene per challenge, found by its name.</strong> The stage for the challenge with the slug <code>pass</code> is <code>game/challenges/pass.tscn</code>. Nothing else to register.</li>
+  <li><strong>No scene, no problem.</strong> A challenge without a stage of its own plays on the <em>default stage</em>, a two-page layout like the web runner's. Build stages one at a time, for the challenges that deserve one.</li>
+  <li><strong>The backend decides, the stage shows.</strong> The actions, their odds, the obstacles, the text: all authored in the backend, as before. The stage only decides how it looks. Change something in the admin, export again, and the stage follows.</li>
+  <li><strong>It stays up for the whole challenge.</strong> The stage opens with the challenge and every part redraws after each action. So animations can play, and a picture can change little by little as the party gets closer to the goal.</li>
+</ul>
+<div class="tip"><strong>Look at the sample first.</strong> The template ships one stage for its example game: <code>examples/challenges/pass.tscn</code>, a mountain pass. The climber moves up the trail as the party makes progress; <em>Climb</em> is a ledge you click on the mountain; a gale and falling rocks show while those obstacles are active; the camp lights up when the party rests, and a flag goes up when it is won. Run the project (<kbd>F5</kbd>) without a game in <code>data/game.json</code>: the example game opens with it.</div>
+
+<h2 id="slugs">2. Find your slugs</h2>
+<p>A <strong>slug</strong> is the short, stable name the backend gives everything (<code>pass</code>, <code>climb</code>, <code>rockfall</code>). Stages use slugs, never names or ids, so renaming something in the admin never breaks a stage.</p>
+<table>
+  <tr><th>What</th><th>Where it goes</th><th>Where to read it</th></tr>
+  <tr><td>The challenge's slug</td><td>The stage's file name</td><td>The admin, on the challenge; or <code>challenges</code> in <code>data/game.json</code></td></tr>
+  <tr><td>Its actions' and obstacles' slugs</td><td>Hotspots, ShowWhen, ReactTo, the action menu's Leave Out</td><td>The admin, on each action and obstacle; or under the challenge in the export</td></tr>
+  <tr><td>Stat and tag slugs</td><td>ShowWhen and ReactTo, for conditions about them</td><td>The admin; or <code>stats</code>, <code>tags</code> in the export</td></tr>
+</table>
+<div class="note"><strong>Action and obstacle slugs belong to their challenge.</strong> Two challenges can both have an action called <code>rest</code>. A stage always means the one in its own challenge.</div>
+
+<h2 id="make">3. Make the stage scene</h2>
+<p>Copy the default stage, or the sample, and change it.</p>
+<ol class="steps">
+  <li>In the <strong>FileSystem</strong> dock, make the folder <code>game/challenges</code> if it is not there yet (right click on <code>game</code>, or on <code>res://</code> if there is no <code>game</code> yet → <em>New → Folder…</em>).</li>
+  <li>Right click <code>ui/stages/default_stage.tscn</code> → <em>Duplicate…</em>, and name the copy after your challenge's slug, in <code>game/challenges/</code>: for example <code>game/challenges/river_crossing.tscn</code>. (Or duplicate <code>examples/challenges/pass.tscn</code> to start from a picture with a column of text.)</li>
+  <li>Open it. In the <strong>Scene</strong> dock you see this:
+<pre class="tree">DefaultStage          ← the root: a ChallengeStage. Keep it.
+├─ Margin
+│  └─ Body
+│     ├─ Header       ← the challenge's name and the journal button
+│     ├─ Stats        ← the party's stats
+│     ├─ Notice       ← why something was refused
+│     └─ Pages
+│        ├─ Left      ← the situation, progress, turns, obstacles, tags
+│        └─ Right     ← what the last action caused, the actions, Give up
+└─ PowerPicker        ← asks for special powers before an action</pre></li>
+  <li>Move, restyle and delete what you like. Every part works on its own, wherever it is.</li>
+</ol>
+<div class="note"><strong>The root must stay a ChallengeStage.</strong> If the scene's root is anything else, the challenge plays on the default stage instead and the debugger's <em>Errors</em> tab says why.</div>
+
+<h2 id="parts">4. The parts: text, stats and buttons</h2>
+<p>A <strong>part</strong> is a node that shows one thing about the challenge being played. Parts can sit anywhere under the stage, inside any container, in any order. Delete the ones you don't want: nothing else depends on them.</p>
+<p>To add one, select the node it should go under, press <em>Add Child Node</em> (<kbd>Ctrl</kbd>+<kbd>A</kbd>) and type its name, for example <code>ProgressMeter</code>.</p>
+<table>
+  <tr><th>Part</th><th>Shows</th><th>In the Inspector</th></tr>
+  <tr><td><code>ChallengeTitle</code></td><td>The challenge's name</td><td></td></tr>
+  <tr><td><code>SituationText</code></td><td>The situation as it reads now (its variants follow the party's tags and stats)</td><td><em>Show Empty Note</em>: say so when there is none</td></tr>
+  <tr><td><code>TurnLog</code></td><td>What the last action caused. Earlier turns are in the journal</td><td><em>Show Empty Note</em></td></tr>
+  <tr><td><code>StatRibbon</code></td><td>The party's stats, as chips</td><td></td></tr>
+  <tr><td><code>ProgressMeter</code></td><td>Progress towards the goal</td><td><em>Bar</em> and <em>Amount</em>: your own bar and label to fill; with neither, it makes a bar</td></tr>
+  <tr><td><code>TurnCounter</code></td><td>The turns left. Hidden when the challenge has no limit</td><td></td></tr>
+  <tr><td><code>ObstacleList</code></td><td>The obstacles in the way, as chips</td><td><em>Chips</em>: where the chips go</td></tr>
+  <tr><td><code>TagList</code></td><td>The tags the party holds, as chips</td><td><em>Chips</em></td></tr>
+  <tr><td><code>ActionMenu</code></td><td>A button for each action on offer</td><td><em>Leave Out</em>: actions shown some other way (section 6)</td></tr>
+  <tr><td><code>AbandonButton</code></td><td>Give up. Hidden when the challenge can't be left</td><td></td></tr>
+  <tr><td><code>NoticeLabel</code></td><td>Why the game refused something. Hidden otherwise</td><td></td></tr>
+  <tr><td><code>JournalButton</code></td><td>Opens the journal (<kbd>J</kbd> does too)</td><td></td></tr>
+  <tr><td><code>PowerPicker</code></td><td>Before an action a party member could use a special power on, asks who uses which</td><td>Its look: right click → <em>Editable Children</em></td></tr>
+</table>
+<ul>
+  <li><strong>Headings stay.</strong> A part that lists things (stats, obstacles, tags, actions) keeps whatever you put inside it in the editor in front of the list: a "Party" label, an icon. It hides itself, heading and all, when it has nothing to show.</li>
+  <li><strong>Long text scrolls</strong> if you put the part inside a <strong>ScrollContainer</strong>, as the default stage does.</li>
+  <li><strong>No power picker?</strong> If you delete it, the stage gets the default one the first time an action needs it. Keep one only to place or restyle it.</li>
+  <li><strong>Colours and fonts</strong> come from the theme, <code>ui/theme/main_theme.tres</code>, like every screen's. Change a node's look in its Inspector, under <em>Theme Overrides</em>, or pick another <em>Theme Type Variation</em>.</li>
+</ul>
+<div class="tip"><strong>Leaving text out is fine.</strong> A stage can drop the situation and the turn log and show everything in the picture instead. The journal still keeps every word the game says.</div>
+
+<h2 id="art">5. Draw the picture</h2>
+<p>The stage's root is as big as the screen. Draw anything under it: a background, characters, the place.</p>
+<ol class="steps">
+  <li>For a background, add a <strong>TextureRect</strong> under the root with your picture, and pick <em>Full Rect</em> in the anchor menu at the top of the 2D view. A <strong>ColorRect</strong> works for a plain colour.</li>
+  <li>For things placed by pixel (sprites, shapes, paths), add a <strong>Node2D</strong> and put your <strong>Sprite2D</strong>, AnimatedSprite2D or Polygon2D nodes under it. The sample does this: <code>Mountain/World</code> holds the peak, the trail, the camp and the climber.</li>
+  <li>Order matters: nodes lower in the Scene dock are drawn over the ones above. Keep the text and buttons below the picture so they are drawn on top.</li>
+</ol>
+<p>The rest of this guide makes that picture follow the game.</p>
+
+<h2 id="hotspots">6. Actions in the picture</h2>
+<p>An <code>ActionHotspot</code> is one action as something to click in the picture: the hammer on the desk, the ledge on the cliff. Clicking it plays the action, exactly like its button in the action menu (asking for powers first when someone could use one).</p>
+<ol class="steps">
+  <li>Add an <strong>ActionHotspot</strong> (<kbd>Ctrl</kbd>+<kbd>A</kbd>, type <code>ActionHotspot</code>) where the action should be, and size it.</li>
+  <li>Set <strong>Slug</strong> to the action's slug, for example <code>climb</code>.</li>
+  <li>Give it pictures under <em>Textures</em> (<em>Normal</em>, <em>Hover</em>, <em>Pressed</em>, <em>Disabled</em>). Or give it none: it becomes an invisible area over the background that you click.</li>
+  <li>Choose <strong>When Unavailable</strong>: <em>Hide</em> it while the action is locked, cooling down or used up, or <em>Disable</em> it (it shows its <em>Disabled</em> picture).</li>
+  <li>In the <code>ActionMenu</code>, add the slug to <strong>Leave Out</strong>, so the action isn't offered twice.</li>
+</ol>
+<p>Hovering it shows the action's name. To play a sound or an animation when it is clicked, connect its <code>pressed</code> signal in the <strong>Node</strong> dock.</p>
+
+<h2 id="show">7. Show what is true now</h2>
+<p>A <code>ShowWhen</code> node shows something while a condition holds and hides it otherwise: a storm overlay while the gale is active, a rope on the desk while the party holds the rope.</p>
+<ol class="steps">
+  <li>Select the node to show and hide (a sprite, a group of shapes, a label), and add a <strong>ShowWhen</strong> as its child.</li>
+  <li>Choose its <strong>Condition</strong> and fill in <strong>Slug</strong> and <strong>Value</strong> as it needs (table below).</li>
+  <li>Tick <strong>Invert</strong> to show it while the condition does <em>not</em> hold.</li>
+</ol>
+<table>
+  <tr><th>Condition</th><th>Holds while</th><th>Slug</th><th>Value</th></tr>
+  <tr><td>Tag Held</td><td>The party holds the tag</td><td>a tag</td><td></td></tr>
+  <tr><td>Stat At Least</td><td>The stat is at least Value</td><td>a stat</td><td>yes</td></tr>
+  <tr><td>Stat Below</td><td>The stat is below Value</td><td>a stat</td><td>yes</td></tr>
+  <tr><td>Progress At Least</td><td>Progress is at least Value</td><td></td><td>yes</td></tr>
+  <tr><td>Turns Left At Most</td><td>At most Value turns are left</td><td></td><td>yes</td></tr>
+  <tr><td>Run Completed</td><td>The challenge was completed</td><td></td><td></td></tr>
+  <tr><td>Run Defeated</td><td>The party was defeated</td><td></td><td></td></tr>
+  <tr><td>Obstacle Active</td><td>The obstacle is in the way (any obstacle when Slug is empty)</td><td>an obstacle</td><td></td></tr>
+  <tr><td>Action Available</td><td>The action is on offer</td><td>an action</td><td></td></tr>
+</table>
+<p>It is checked when the stage opens and after every action. To show something other than its parent, pick it in <strong>Target</strong>. For a fade instead of a jump, connect its <code>became_true</code> and <code>became_false</code> signals to an animation (next section).</p>
+<div class="tip"><strong>A picture that grows.</strong> Several ShowWhen nodes on <em>Progress At Least</em> 2, 4 and 6 can add a part of a bridge each, or more light to a dark room, as the party gets closer to the goal.</div>
+
+<h2 id="react">8. React to what just happened</h2>
+<p>ShowWhen is about <em>what is true</em>. A <code>ReactTo</code> node is about <em>what just changed</em>: the screen shakes when rocks start falling, the camp lights up when the party rests. It plays an animation once, each time the change happens.</p>
+<h3>Make the animation</h3>
+<ol class="steps">
+  <li>Add an <strong>AnimationPlayer</strong> under the stage's root. The <strong>Animation</strong> panel opens at the bottom.</li>
+  <li>Click <em>Animation → New</em> and name it, for example <code>shake</code>.</li>
+  <li>Select the node to animate. In the Inspector, a key icon sits next to each property: move the time cursor, change the property, and click the key to record it. Position, scale, rotation and <em>Modulate</em> (colour and fade) are the usual ones.</li>
+</ol>
+<h3>Hook it to a change</h3>
+<ol class="steps">
+  <li>Add a <strong>ReactTo</strong> anywhere under the stage (next to the AnimationPlayer keeps things tidy).</li>
+  <li>Choose its <strong>Change</strong>, and fill in <strong>Slug</strong> when it needs one (table below).</li>
+  <li>Pick the AnimationPlayer in <strong>Animation Player</strong>, and type the animation's name in <strong>Animation</strong>.</li>
+</ol>
+<table>
+  <tr><th>Change</th><th>Happens when the action…</th><th>Slug</th></tr>
+  <tr><td>Any Action</td><td>…was played, whatever it did</td><td></td></tr>
+  <tr><td>Action Played</td><td>…was this one</td><td>an action</td></tr>
+  <tr><td>Progress Gained / Lost</td><td>…moved progress up / down</td><td></td></tr>
+  <tr><td>Stat Up / Down</td><td>…raised / lowered the stat</td><td>a stat</td></tr>
+  <tr><td>Tag Gained / Lost</td><td>…gave / took the tag</td><td>a tag</td></tr>
+  <tr><td>Obstacle Appeared / Gone</td><td>…brought the obstacle in / lifted it (any obstacle when Slug is empty)</td><td>an obstacle</td></tr>
+  <tr><td>Action Available / Unavailable</td><td>…unlocked the action or took it off cooldown / locked it, started its cooldown or used it up</td><td>an action</td></tr>
+  <tr><td>Run Completed / Defeated</td><td>…completed the challenge / ended in defeat</td><td></td></tr>
+</table>
+<p>For anything other than an animation (a sound, particles), connect its <code>triggered</code> signal in the <strong>Node</strong> dock.</p>
+<div class="tip"><strong>Use both together.</strong> In the sample, the falling stones have a ShowWhen on <em>Obstacle Active</em> <code>rockfall</code> (they show as long as the rockfall lasts, looping their own animation), and a ReactTo on <em>Obstacle Appeared</em> <code>rockfall</code> shakes the mountain once, when it starts.</div>
+
+<h2 id="path">9. Move along a path with progress</h2>
+<p>A <code>ProgressFollower</code> moves something along a line as the party gets closer to the goal: the climber up the trail, the boat down the river.</p>
+<ol class="steps">
+  <li>Add a <strong>Path2D</strong> under your picture's Node2D. With it selected, click in the 2D view to draw the path, from where the party starts to the goal.</li>
+  <li>Add a <strong>ProgressFollower</strong> as the Path2D's child.</li>
+  <li>Put the party's picture (a Sprite2D) under the ProgressFollower.</li>
+</ol>
+<p>It stands at the start of the path with no progress and at the end at the goal. <strong>Seconds</strong> is how long it takes to move after an action (0 jumps).</p>
+
+<h2 id="end">10. The end of the run</h2>
+<p>When an action ends the challenge, the <strong>results screen</strong> replaces the stage: how it ended, what the party earned, what the world said, and the buttons to go on.</p>
+<ul>
+  <li><strong>Let the ending be seen.</strong> Set the stage root's <strong>Hold Before Results</strong> to a few seconds: the stage stays up after the last action, so its reactions play and its <em>Run Completed</em> or <em>Run Defeated</em> pictures show (the sample's flag). The sample waits 1.5 seconds.</li>
+  <li><strong>The results screen is shared</strong> by every challenge: <code>ui/screens/results_screen.tscn</code>. It is made of parts too (<code>OutcomeText</code>, <code>LootList</code>, <code>WorldNews</code>, <code>ContinueButton</code>, <code>NewWorldButton</code>, and the stage's own), and ShowWhen works there. Edit it to change how every challenge ends.</li>
+</ul>
+
+<h2 id="check">11. Try it, and when something is off</h2>
+<ol class="steps">
+  <li>Export the game again if you changed anything in the backend, and copy it to <code>data/game.json</code>.</li>
+  <li>Run the project (<kbd>F5</kbd>) and start the challenge. Play it to a win and to a loss: both endings should look right.</li>
+  <li>Keep the <strong>Debugger</strong> panel's <em>Errors</em> tab in view: the stage reports its problems there.</li>
+</ol>
+<table>
+  <tr><th>What you see</th><th>Why, and what to do</th></tr>
+  <tr><td>The default stage instead of yours</td><td>The file name is not the challenge's slug, the file is not in <code>game/challenges/</code>, or its root is not a ChallengeStage.</td></tr>
+  <tr><td>A hotspot never shows</td><td>Its slug has a typo (the Errors tab names the node and the slug), or the action is not on offer now. Set <em>When Unavailable</em> to <em>Disable</em> to see where it is.</td></tr>
+  <tr><td>An action shows twice</td><td>It has a hotspot and is in the action menu too: add its slug to the menu's <em>Leave Out</em>.</td></tr>
+  <tr><td>A ShowWhen never shows (or never hides)</td><td>A slug typo (Errors tab), a slug of the wrong kind for the condition (a stat where it wants a tag), or <em>Invert</em> ticked by mistake. It shows and hides its <em>parent</em>, unless <em>Target</em> is set.</td></tr>
+  <tr><td>A ReactTo does nothing</td><td>A slug typo; <em>Animation Player</em> or <em>Animation</em> left empty; or the animation's name misspelled. It only reacts to actions played on a stage, not on the results screen.</td></tr>
+  <tr><td>The results come before the animation finishes</td><td>Raise the root's <em>Hold Before Results</em>.</td></tr>
+  <tr><td>A part shows nothing</td><td>Parts hide when they have nothing to show: no turn limit, no obstacles, no tags yet.</td></tr>
+  <tr><td>Text runs off the screen</td><td>Put the part inside a ScrollContainer, and give that a size (or <em>Expand</em> in its container sizing).</td></tr>
+  <tr><td>Clicking the picture does nothing, or clicks go through a panel</td><td>A Control drawn over it catches the mouse. Set that node's <em>Mouse → Filter</em> to <em>Ignore</em>.</td></tr>
+</table>
+
+</main>
+</body>
+</html>
